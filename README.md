@@ -17,7 +17,7 @@ The team is holed up in a snow fort, but a few **Spies** from the rival fort hav
 | The Last Throw | 20s | Every Spy guesses the Password. |
 | Round Results | host | The Password, the guesses, points and the leaderboard. Host presses **Next round**. |
 
-**Scoring:** Fort Crew +100 for targeting a Spy · Spies +300 for not getting hit, +200 for guessing the Password · Fort Crew −100 (once per round) if their Code Word gives the Password away. Those Code Words aren't blocked, because blocking would hint to a Spy that they'd guessed it. Instead they show as ❄️ at the reveal, just like a Code Word the host removed.
+**Scoring:** Fort Crew +100 for targeting a Spy · Spies +300 for not getting hit, +200 for guessing the Password · Fort Crew −100 (once per round) if their Code Word gives the Password away. Anyone can type any one-word Code Word: nothing is blocked or hidden, since either would reveal who knows the Password. Rule breakers just lose points at the round results. Profanity is the only thing rejected, with a "naughty list" message.
 
 There is one Spy per 5 players (minimum 1), and a new Password and new Spies every round. Players who join mid-game sit out until the next round.
 
@@ -135,7 +135,7 @@ supabase/migrations/      SQL schema
 - Only the server touches the database (through `DATABASE_URL`). The service-role key is used only on the server, to send Realtime broadcasts.
 - Realtime broadcasts and `GET /state` carry only public information: the Code Words after the reveal, snowball counts during targeting, and who targeted whom and who the Spies were only from the Splat! on. The Password is public only at Round Results.
 - A player's role and Password come only from `GET /me`, which checks that player's own token. Tokens and the host PIN are stored hashed. Wrong PIN attempts are capped at 10 per room.
-- Display names and Code Words go through a profanity filter ([obscenity](https://github.com/jo3-l/obscenity)). The host can also remove any Code Word.
+- Display names, Code Words and Last Throw guesses go through a profanity filter ([obscenity](https://github.com/jo3-l/obscenity)). The host can also remove any Code Word.
 
 ### Sounds and art
 

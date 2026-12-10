@@ -113,6 +113,10 @@ async function main() {
 
   assert.equal((await act(crewIds[0], "codeword", "two words")).status, 400);
   assert.equal((await act(crewIds[0], "codeword", "   ")).status, 400);
+  const rude = await act(crewIds[0], "codeword", "shit");
+  assert.equal(rude.status, 400);
+  assert.match(rude.data.error, /naughty list/);
+  ok("profane Code Words are rejected with the naughty-list message");
   ok("empty and multi-word Code Words are rejected");
 
   const ruleBreaker = crewIds[0];
@@ -131,9 +135,9 @@ async function main() {
   s = (await host("next", { phaseSeq: s.phaseSeq })).data;
   assert.equal(s.phase, "reveal");
   assert.equal(s.round.codewords[silent], "🤐");
-  assert.equal(s.round.codewords[ruleBreaker], "❄️");
+  assert.equal(s.round.codewords[ruleBreaker], password.replace(/\s+/g, ""));
   assert.equal(s.round.codewords[spyId], "fluffy");
-  ok("reveal: missing Code Word shows 🤐, Password-revealing one shows ❄️");
+  ok("reveal: missing Code Word shows 🤐, a Password-revealing one shows as typed (no giveaway)");
   await leakCheck("reveal");
 
   const stale = await host("next", { phaseSeq: s.phaseSeq - 1 });
@@ -182,6 +186,7 @@ async function main() {
   s = (await host("next", { phaseSeq: s.phaseSeq })).data;
   assert.equal(s.phase, "last_throw");
   assert.equal((await act(crewIds[0], "guess", password)).status, 400);
+  assert.match((await act(spyId, "guess", "shit")).data.error, /naughty list/);
   assert.equal((await act(spyId, "guess", ` ${password.toUpperCase()}! `)).status, 200);
   s = (await req(`${R}/state`)).data;
   assert.equal(s.phase, "round_results");

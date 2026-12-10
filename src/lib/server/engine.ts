@@ -100,6 +100,8 @@ export type SubmissionRow = {
   correct: boolean | null;
 };
 
+export const NAUGHTY_LIST = "Whoa, that one puts you on the naughty list! ❄️ Try a different word.";
+
 export class GameError extends Error {
   constructor(message: string, public status = 400) {
     super(message);
@@ -356,11 +358,11 @@ export async function submitAction(
   if (type === "codeword") {
     const check = checkCodewordFormat(rawValue);
     if (!check.ok) return check;
-    if (isProfane(check.value)) return { ok: false, error: "Keep it friendly! Try another word." };
+    if (isProfane(check.value)) return { ok: false, error: NAUGHTY_LIST };
     value = check.value;
-    // Not blocked (that would tip off Spies about their own guesses), but a
-    // Code Word that gives the Password away is hidden at the reveal and the
-    // Fort Crew player who typed it gets a penalty.
+    // Never blocked or hidden: either would tell everyone (and the player) that
+    // the word was the Password. It's shown as typed, and a Fort Crew player
+    // who gave the Password away quietly gets a penalty at the round results.
     flagged = revealsPassword(value, round.password, round.alternates);
   } else if (type === "target") {
     if (rawValue === player.id) return { ok: false, error: "You can't hit yourself!" };
@@ -370,6 +372,7 @@ export async function submitAction(
     if (!isSpy) return { ok: false, error: "Only Spies take the Last Throw." };
     value = rawValue.trim().slice(0, MAX_GUESS_LENGTH);
     if (!value) return { ok: false, error: "Type your guess first." };
+    if (isProfane(value)) return { ok: false, error: NAUGHTY_LIST };
     correct = guessMatches(value, round.password, round.alternates);
   }
 
@@ -571,7 +574,8 @@ export async function buildPublicState(roomId: string): Promise<PublicState> {
       codewords = {};
       for (const id of round.participant_ids) {
         const s = codewordSubs.find((c) => c.player_id === id);
-        codewords[id] = !s ? NO_CODEWORD : s.flagged || s.removed ? REMOVED_CODEWORD : s.value;
+        // Only a host removal shows ❄️. Password-revealing words show as typed.
+        codewords[id] = !s ? NO_CODEWORD : s.removed ? REMOVED_CODEWORD : s.value;
       }
     }
 

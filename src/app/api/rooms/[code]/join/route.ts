@@ -27,7 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
       const name = cleanName(String(body.name ?? ""));
       if (!name) throw new GameError("Pick a display name.");
       if (name.length > MAX_NAME_LENGTH) throw new GameError(`Names can be up to ${MAX_NAME_LENGTH} characters.`);
-      if (isProfane(name)) throw new GameError("Let's keep names friendly. Try another one.");
+      if (isProfane(name)) throw new GameError("That name puts you on the naughty list! ❄️ Try another one.");
       const [{ n }] = await ctx.tx<{ n: number }[]>`
         select count(*)::int as n from players where room_id = ${ctx.room.id} and not kicked`;
       if (n >= MAX_PLAYERS) throw new GameError("The Fort is full!");
