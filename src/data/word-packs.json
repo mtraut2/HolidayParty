@@ -1,0 +1,497 @@
+{
+  "packs": [
+    {
+      "id": "winter-classics",
+      "name": "Winter Classics",
+      "category": "Winter Things",
+      "words": [
+        {
+          "word": "Snowman",
+          "alternates": [
+            "snow man"
+          ]
+        },
+        {
+          "word": "Icicle"
+        },
+        {
+          "word": "Snowflake",
+          "alternates": [
+            "snow flake"
+          ]
+        },
+        {
+          "word": "Blizzard"
+        },
+        {
+          "word": "Sled",
+          "alternates": [
+            "sleigh"
+          ]
+        },
+        {
+          "word": "Mittens",
+          "alternates": [
+            "mitten",
+            "mitts"
+          ]
+        },
+        {
+          "word": "Igloo"
+        },
+        {
+          "word": "Penguin"
+        },
+        {
+          "word": "Polar Bear"
+        },
+        {
+          "word": "Avalanche"
+        },
+        {
+          "word": "Frostbite"
+        },
+        {
+          "word": "Snowplow",
+          "alternates": [
+            "snow plow",
+            "snowplough"
+          ]
+        },
+        {
+          "word": "Earmuffs",
+          "alternates": [
+            "ear muffs"
+          ]
+        },
+        {
+          "word": "Scarf"
+        },
+        {
+          "word": "Snow Angel"
+        },
+        {
+          "word": "Hibernation",
+          "alternates": [
+            "hibernate"
+          ]
+        },
+        {
+          "word": "Ice Rink",
+          "alternates": [
+            "rink"
+          ]
+        },
+        {
+          "word": "Snowdrift",
+          "alternates": [
+            "snow drift"
+          ]
+        },
+        {
+          "word": "Northern Lights",
+          "alternates": [
+            "aurora",
+            "aurora borealis"
+          ]
+        },
+        {
+          "word": "Parka"
+        },
+        {
+          "word": "Shovel",
+          "alternates": [
+            "snow shovel"
+          ]
+        },
+        {
+          "word": "Hailstorm",
+          "alternates": [
+            "hail"
+          ]
+        },
+        {
+          "word": "Snow Day"
+        },
+        {
+          "word": "Ice Skates",
+          "alternates": [
+            "skates"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cozy-night-in",
+      "name": "Cozy Night In",
+      "category": "Cozy Things",
+      "words": [
+        {
+          "word": "Fireplace",
+          "alternates": [
+            "fire place"
+          ]
+        },
+        {
+          "word": "Hot Cocoa",
+          "alternates": [
+            "hot chocolate",
+            "cocoa"
+          ]
+        },
+        {
+          "word": "Blanket"
+        },
+        {
+          "word": "Slippers"
+        },
+        {
+          "word": "Board Game"
+        },
+        {
+          "word": "Candle"
+        },
+        {
+          "word": "Movie Marathon"
+        },
+        {
+          "word": "Pajamas",
+          "alternates": [
+            "pyjamas",
+            "pjs"
+          ]
+        },
+        {
+          "word": "Popcorn"
+        },
+        {
+          "word": "Jigsaw Puzzle",
+          "alternates": [
+            "puzzle"
+          ]
+        },
+        {
+          "word": "Bubble Bath"
+        },
+        {
+          "word": "Sweater",
+          "alternates": [
+            "jumper"
+          ]
+        },
+        {
+          "word": "Teapot",
+          "alternates": [
+            "tea pot"
+          ]
+        },
+        {
+          "word": "Quilt"
+        },
+        {
+          "word": "Couch",
+          "alternates": [
+            "sofa"
+          ]
+        },
+        {
+          "word": "Knitting"
+        },
+        {
+          "word": "Hot Water Bottle"
+        },
+        {
+          "word": "Card Game"
+        },
+        {
+          "word": "Bathrobe",
+          "alternates": [
+            "robe"
+          ]
+        },
+        {
+          "word": "Pillow Fort"
+        },
+        {
+          "word": "Fuzzy Socks"
+        },
+        {
+          "word": "Audiobook",
+          "alternates": [
+            "audio book"
+          ]
+        },
+        {
+          "word": "Lava Lamp"
+        },
+        {
+          "word": "Space Heater",
+          "alternates": [
+            "heater"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "winter-eats",
+      "name": "Winter Eats",
+      "category": "Winter Eats",
+      "words": [
+        {
+          "word": "Gingerbread",
+          "alternates": [
+            "ginger bread"
+          ]
+        },
+        {
+          "word": "Chili",
+          "alternates": [
+            "chilli"
+          ]
+        },
+        {
+          "word": "Beef Stew",
+          "alternates": [
+            "stew"
+          ]
+        },
+        {
+          "word": "Pancakes",
+          "alternates": [
+            "pancake"
+          ]
+        },
+        {
+          "word": "Oatmeal",
+          "alternates": [
+            "porridge"
+          ]
+        },
+        {
+          "word": "Apple Cider",
+          "alternates": [
+            "cider"
+          ]
+        },
+        {
+          "word": "S'mores",
+          "alternates": [
+            "smores",
+            "smore"
+          ]
+        },
+        {
+          "word": "Cinnamon Roll",
+          "alternates": [
+            "cinnamon bun"
+          ]
+        },
+        {
+          "word": "Fondue"
+        },
+        {
+          "word": "Clam Chowder",
+          "alternates": [
+            "chowder"
+          ]
+        },
+        {
+          "word": "Pumpkin Pie"
+        },
+        {
+          "word": "Roasted Chestnuts",
+          "alternates": [
+            "chestnuts"
+          ]
+        },
+        {
+          "word": "Mac and Cheese",
+          "alternates": [
+            "macaroni and cheese",
+            "mac n cheese"
+          ]
+        },
+        {
+          "word": "Grilled Cheese"
+        },
+        {
+          "word": "Tomato Soup"
+        },
+        {
+          "word": "Pot Roast"
+        },
+        {
+          "word": "Shortbread"
+        },
+        {
+          "word": "Peppermint Bark"
+        },
+        {
+          "word": "Apple Crumble",
+          "alternates": [
+            "crumble"
+          ]
+        },
+        {
+          "word": "Ramen"
+        },
+        {
+          "word": "Dumplings",
+          "alternates": [
+            "dumpling"
+          ]
+        },
+        {
+          "word": "Baked Potato"
+        },
+        {
+          "word": "Waffles",
+          "alternates": [
+            "waffle"
+          ]
+        },
+        {
+          "word": "Marshmallow",
+          "alternates": [
+            "marshmallows"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snow-sports",
+      "name": "Snow Sports",
+      "category": "Snow Sports",
+      "words": [
+        {
+          "word": "Skiing",
+          "alternates": [
+            "ski"
+          ]
+        },
+        {
+          "word": "Snowboarding",
+          "alternates": [
+            "snowboard"
+          ]
+        },
+        {
+          "word": "Ice Hockey",
+          "alternates": [
+            "hockey"
+          ]
+        },
+        {
+          "word": "Figure Skating"
+        },
+        {
+          "word": "Curling"
+        },
+        {
+          "word": "Bobsled",
+          "alternates": [
+            "bobsleigh"
+          ]
+        },
+        {
+          "word": "Luge"
+        },
+        {
+          "word": "Biathlon"
+        },
+        {
+          "word": "Ski Jumping",
+          "alternates": [
+            "ski jump"
+          ]
+        },
+        {
+          "word": "Snowshoeing",
+          "alternates": [
+            "snowshoes",
+            "snowshoe"
+          ]
+        },
+        {
+          "word": "Ice Fishing"
+        },
+        {
+          "word": "Sledding",
+          "alternates": [
+            "sledging"
+          ]
+        },
+        {
+          "word": "Speed Skating"
+        },
+        {
+          "word": "Cross-Country Skiing",
+          "alternates": [
+            "cross country skiing"
+          ]
+        },
+        {
+          "word": "Snowmobile",
+          "alternates": [
+            "snowmobiling"
+          ]
+        },
+        {
+          "word": "Halfpipe",
+          "alternates": [
+            "half pipe"
+          ]
+        },
+        {
+          "word": "Slalom"
+        },
+        {
+          "word": "Chairlift",
+          "alternates": [
+            "chair lift",
+            "ski lift"
+          ]
+        },
+        {
+          "word": "Moguls",
+          "alternates": [
+            "mogul"
+          ]
+        },
+        {
+          "word": "Ice Climbing"
+        },
+        {
+          "word": "Dog Sledding",
+          "alternates": [
+            "mushing"
+          ]
+        },
+        {
+          "word": "Snow Tubing",
+          "alternates": [
+            "tubing"
+          ]
+        },
+        {
+          "word": "Ski Lodge",
+          "alternates": [
+            "lodge"
+          ]
+        },
+        {
+          "word": "Hockey Puck",
+          "alternates": [
+            "puck"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "team-pack",
+      "name": "Team Pack",
+      "category": "Our Team",
+      "words": []
+    }
+  ]
+}

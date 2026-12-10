@@ -1,0 +1,245 @@
+import { describe, expect, it } from "vitest";
+import {
+  POINTS,
+  checkCodewordFormat,
+  computeAwards,
+  computeHits,
+  guessMatches,
+  normalize,
+  pickSpies,
+  revealsPassword,
+  scoreRound,
+  spyCount,
+  tallyVotes,
+  teamTotals,
+} from "./rules";
+import { isProfane } from "./profanity";
+
+function seeded(seed: number) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+}
+
+describe("spy count and picking", () => {
+  it("uses one Spy per 5 players, rounded down, minimum 1", () => {
+    expect(spyCount(4)).toBe(1);
+    expect(spyCount(5)).toBe(1);
+    expect(spyCount(9)).toBe(1);
+    expect(spyCount(10)).toBe(2);
+    expect(spyCount(15)).toBe(3);
+    expect(spyCount(20)).toBe(4);
+    expect(spyCount(29)).toBe(5);
+    expect(spyCount(30)).toBe(6);
+  });
+
+  it("picks the right number of distinct Spies from the participants", () => {
+    const ids = Array.from({ length: 17 }, (_, i) => `p${i}`);
+    for (let s = 1; s < 50; s++) {
+      const spies = pickSpies(ids, seeded(s));
+      expect(spies).toHaveLength(3);
+      expect(new Set(spies).size).toBe(3);
+      spies.forEach((id) => expect(ids).toContain(id));
+    }
+  });
+
+  it("spreads Spy picks across players", () => {
+    const ids = ["a", "b", "c", "d", "e"];
+    const seen = new Set<string>();
+    const rng = seeded(7);
+    for (let i = 0; i < 200; i++) seen.add(pickSpies(ids, rng)[0]);
+    expect(seen.size).toBe(5);
+  });
+
+  it("returns no Spies for an empty room", () => {
+    expect(pickSpies([])).toEqual([]);
+  });
+});
+
+describe("Code Word checks", () => {
+  it("rejects empty and multi-word hints", () => {
+    expect(checkCodewordFormat("   ").ok).toBe(false);
+    expect(checkCodewordFormat("two words").ok).toBe(false);
+    expect(checkCodewordFormat("!!!").ok).toBe(false);
+    expect(checkCodewordFormat("a".repeat(30)).ok).toBe(false);
+  });
+
+  it("accepts and trims a single word", () => {
+    expect(checkCodewordFormat("  crunchy ")).toEqual({ ok: true, value: "crunchy" });
+    expect(checkCodewordFormat("ice-cold")).toEqual({ ok: true, value: "ice-cold" });
+  });
+
+  it("flags hints that are or contain the Password (ignoring case)", () => {
+    expect(revealsPassword("Gingerbread", "Gingerbread")).toBe(true);
+    expect(revealsPassword("GINGERBREAD", "Gingerbread")).toBe(true);
+    expect(revealsPassword("gingerbreadman", "Gingerbread")).toBe(true);
+    expect(revealsPassword("hotcocoa", "Hot Cocoa")).toBe(true);
+  });
+
+  it("flags 4+ letter pieces of the Password and words of multi-word Passwords", () => {
+    expect(revealsPassword("ginger", "Gingerbread")).toBe(true);
+    expect(revealsPassword("bread", "Gingerbread")).toBe(true);
+    expect(revealsPassword("cocoa", "Hot Cocoa")).toBe(true);
+    expect(revealsPassword("hot", "Hot Cocoa")).toBe(true);
+    expect(revealsPassword("gin", "Gingerbread")).toBe(false);
+  });
+
+  it("checks alternates, but only exactly when the alternate is short", () => {
+    expect(revealsPassword("snowplough", "Snowplow", ["snowplough"])).toBe(true);
+    expect(revealsPassword("ski", "Skiing", ["ski"])).toBe(true);
+    expect(revealsPassword("skin", "Skiing", ["ski"])).toBe(false);
+  });
+
+  it("leaves unrelated hints alone", () => {
+    expect(revealsPassword("spicy", "Gingerbread")).toBe(false);
+    expect(revealsPassword("warm", "Hot Cocoa")).toBe(false);
+    expect(revealsPassword("cold", "Icicle")).toBe(false);
+  });
+});
+
+describe("guess matching", () => {
+  it("ignores case, spaces and punctuation", () => {
+    expect(guessMatches("gingerbread", "Gingerbread")).toBe(true);
+    expect(guessMatches(" Ginger Bread! ", "Gingerbread")).toBe(true);
+    expect(guessMatches("smores", "S'mores")).toBe(true);
+    expect(guessMatches("Mac & Cheese", "Mac and Cheese", ["mac n cheese"])).toBe(false);
+    expect(guessMatches("mac n' cheese", "Mac and Cheese", ["mac n cheese"])).toBe(true);
+  });
+
+  it("accepts listed alternates", () => {
+    expect(guessMatches("hot chocolate", "Hot Cocoa", ["hot chocolate"])).toBe(true);
+    expect(guessMatches("snow man", "Snowman", ["snow man"])).toBe(true);
+  });
+
+  it("rejects wrong and empty guesses", () => {
+    expect(guessMatches("cookie", "Gingerbread")).toBe(false);
+    expect(guessMatches("", "Gingerbread")).toBe(false);
+    expect(guessMatches("!!", "Gingerbread")).toBe(false);
+  });
+
+  it("normalizes accents", () => {
+    expect(normalize("Crème Brûlée")).toBe("cremebrulee");
+  });
+});
+
+describe("targets and ties", () => {
+  const votes = (pairs: [string, string][]) => tallyVotes(new Map(pairs));
+
+  it("hits the N most-targeted players", () => {
+    const c = votes([["a", "x"], ["b", "x"], ["c", "x"], ["d", "y"], ["e", "y"], ["f", "z"]]);
+    expect(computeHits(c, 1)).toEqual(["x"]);
+    expect(computeHits(c, 2).sort()).toEqual(["x", "y"]);
+  });
+
+  it("hits everyone tied at the cutoff", () => {
+    const c = votes([["a", "x"], ["b", "x"], ["c", "y"], ["d", "z"], ["e", "w"]]);
+    // N=2: x has 2, then y/z/w tie at 1 -> all hit
+    expect(computeHits(c, 2).sort()).toEqual(["w", "x", "y", "z"]);
+    const tie = votes([["a", "x"], ["b", "y"]]);
+    expect(computeHits(tie, 1).sort()).toEqual(["x", "y"]);
+  });
+
+  it("never hits players with zero votes", () => {
+    const c = votes([["a", "x"]]);
+    expect(computeHits(c, 3)).toEqual(["x"]);
+    expect(computeHits(new Map(), 2)).toEqual([]);
+    expect(computeHits(new Map([["q", 0]]), 1)).toEqual([]);
+  });
+});
+
+describe("scoring", () => {
+  const participants = ["s1", "s2", "a", "b", "c", "d"];
+
+  it("scores Fort Crew hits, Spy escapes, guesses and penalties", () => {
+    const events = scoreRound({
+      participantIds: participants,
+      spyIds: ["s1", "s2"],
+      votes: new Map([
+        ["a", "s1"],
+        ["b", "s1"],
+        ["c", "d"],
+        ["d", "s2"],
+        ["s1", "a"],
+        ["s2", "s1"], // a Spy targeting a Spy earns nothing
+      ]),
+      hitIds: ["s1"],
+      correctGuessers: ["s1", "s2"],
+      ruleBreakers: ["c", "s2"], // Spies are never penalized
+    });
+    const total = (id: string) => events.filter((e) => e.playerId === id).reduce((s, e) => s + e.points, 0);
+    expect(total("a")).toBe(POINTS.hitSpy);
+    expect(total("b")).toBe(POINTS.hitSpy);
+    expect(total("d")).toBe(POINTS.hitSpy);
+    expect(total("c")).toBe(POINTS.ruleBreak);
+    expect(total("s1")).toBe(POINTS.guessed); // caught, but cracked it
+    expect(total("s2")).toBe(POINTS.survived + POINTS.guessed);
+    expect(events.find((e) => e.playerId === "s2" && e.reason === "rule_break")).toBeUndefined();
+  });
+
+  it("only penalizes a rule breaker once per round", () => {
+    const events = scoreRound({
+      participantIds: participants,
+      spyIds: ["s1"],
+      votes: new Map(),
+      hitIds: [],
+      correctGuessers: [],
+      ruleBreakers: ["a", "a"],
+    });
+    expect(events.filter((e) => e.reason === "rule_break")).toHaveLength(1);
+  });
+
+  it("totals points by the role they were earned in", () => {
+    const events = scoreRound({
+      participantIds: participants,
+      spyIds: ["s1"],
+      votes: new Map([["a", "s1"]]),
+      hitIds: [],
+      correctGuessers: [],
+      ruleBreakers: [],
+    });
+    expect(teamTotals(events)).toEqual({ crew: 100, spy: 300 });
+  });
+});
+
+describe("awards", () => {
+  it("finds each winner and skips Codebreaker when nobody guessed", () => {
+    const rounds = [
+      { spyIds: ["s"], votes: new Map([["a", "s"], ["b", "c"], ["c", "b"], ["s", "c"]]), correctGuessers: [] },
+      { spyIds: ["a"], votes: new Map([["b", "a"], ["c", "b"], ["s", "b"], ["a", "s"]]), correctGuessers: [] },
+    ];
+    const events = [
+      { playerId: "s", role: "spy" as const, reason: "survived" as const, points: 300 },
+      { playerId: "a", role: "spy" as const, reason: "survived" as const, points: 300 },
+      { playerId: "a", role: "spy" as const, reason: "guessed" as const, points: 200 },
+    ];
+    const awards = computeAwards(rounds, events);
+    const byId = Object.fromEntries(awards.map((a) => [a.id, a]));
+    expect(byId.master_spy.playerIds).toEqual(["a"]);
+    expect(byId.sharpshooter.playerIds.sort()).toEqual(["a", "b"]);
+    expect(byId.friendly_fire.playerIds.sort()).toEqual(["c"]); // c threw at b twice
+    expect(byId.snow_angel.playerIds).toEqual(["b"]);
+    expect(byId.codebreaker).toBeUndefined();
+  });
+
+  it("awards Codebreaker for the most correct guesses", () => {
+    const awards = computeAwards(
+      [
+        { spyIds: ["s"], votes: new Map(), correctGuessers: ["s"] },
+        { spyIds: ["s", "t"], votes: new Map(), correctGuessers: ["s", "t"] },
+      ],
+      [],
+    );
+    expect(awards.find((a) => a.id === "codebreaker")).toMatchObject({ playerIds: ["s"], value: 2 });
+  });
+});
+
+describe("profanity filter", () => {
+  it("blocks obvious profanity and allows wintry words", () => {
+    expect(isProfane("shit")).toBe(true);
+    expect(isProfane("sh1t")).toBe(true);
+    expect(isProfane("snowballs")).toBe(false);
+    expect(isProfane("Scunthorpe")).toBe(false);
+    expect(isProfane("cocoa")).toBe(false);
+  });
+});
