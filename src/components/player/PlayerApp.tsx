@@ -316,23 +316,23 @@ function TargetPicker({ state, me, code, token, refresh }: ViewProps) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-center text-xl font-bold">Who's a Spy? Pick your target.</p>
-      <div className="grid grid-cols-2 gap-3">
+      <div className={`grid gap-2 ${options.length > 8 ? "grid-cols-3" : "grid-cols-2"}`}>
         {options.map((p) => (
           <button
             key={p.id}
             onClick={() => setSelected(p.id)}
-            className={`snow-card flex flex-col items-center gap-1 p-3 transition ${
-              selected === p.id ? "scale-[1.03] outline-4 outline-berry" : ""
+            className={`flex flex-col items-center rounded-2xl bg-white px-1 py-2 shadow-[0_4px_0_#dbeaf5] transition ${
+              selected === p.id ? "scale-[1.04] bg-[#ffe9e9] outline-4 outline-berry" : ""
             }`}
           >
-            <Character id={p.id} hat={p.hat} scarf={p.scarf} size={56} mood={selected === p.id ? "worried" : "normal"} />
-            <span className="w-full truncate font-bold">{p.name}</span>
-            <span className="text-sm text-ink/70">“{words[p.id] ?? "?"}”</span>
+            <Character id={p.id} hat={p.hat} scarf={p.scarf} size={options.length > 8 ? 40 : 52} mood={selected === p.id ? "worried" : "normal"} />
+            <span className="w-full truncate text-sm font-bold">{p.name}</span>
+            <span className="w-full truncate text-xs text-ink/70">“{words[p.id] ?? "?"}”</span>
           </button>
         ))}
       </div>
       {error && <p className="text-center font-semibold text-berry">{error}</p>}
-      <div className="sticky bottom-4">
+      <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-white via-white/90 to-transparent px-4 pb-4 pt-6">
         <button
           className="btn btn-primary w-full text-2xl"
           disabled={!selected || busy}

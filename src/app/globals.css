@@ -60,6 +60,10 @@ body {
   background: var(--color-berry);
   color: white;
 }
+.btn-primary:disabled {
+  opacity: 1;
+  background: #f2a5ac;
+}
 .btn-secondary {
   background: white;
   color: var(--color-ink);
@@ -192,12 +196,14 @@ body {
 }
 .anim-toss { animation: toss 1.6s cubic-bezier(0.3, 0.6, 0.6, 1) infinite; }
 
+/* Fort Crew charging over the wall, toward the viewer, in waves */
 @keyframes charge {
-  0% { transform: translateY(0); }
-  40% { transform: translateY(-40px) rotate(-4deg); }
-  100% { transform: translateY(-120vh) rotate(6deg); }
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  30% { transform: translateY(-70px) scale(1.05) rotate(-5deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(55vh) scale(1.9) rotate(4deg); opacity: 0; }
 }
-.anim-charge { animation: charge 2.4s cubic-bezier(0.5, 0, 0.7, 0.4) both; }
+.anim-charge { animation: charge 2.6s cubic-bezier(0.45, 0, 0.6, 1) infinite both; }
 
 @keyframes overrun {
   0% { transform: translateX(110vw); }

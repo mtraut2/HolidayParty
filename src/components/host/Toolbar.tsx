@@ -1,6 +1,8 @@
 "use client";
+import { useState } from "react";
 import type { PublicState } from "@/lib/game/types";
 import type { HostActions } from "./HostApp";
+import { PlayersDrawer } from "./PlayersDrawer";
 
 const NEXT_LABEL: Partial<Record<PublicState["phase"], string>> = {
   reveal: "Start discussion ▶",
@@ -10,6 +12,7 @@ const NEXT_LABEL: Partial<Record<PublicState["phase"], string>> = {
 
 export function Toolbar({ state, actions, canStart }: { state: PublicState; actions: HostActions; canStart: boolean }) {
   const { run, busy } = actions;
+  const [showPlayers, setShowPlayers] = useState(false);
   const timed = state.phaseEndsAt != null || state.pausedRemainingMs != null;
   const paused = state.pausedRemainingMs != null;
   const lastRound = state.roundNumber >= state.settings.rounds;
@@ -56,6 +59,10 @@ export function Toolbar({ state, actions, canStart }: { state: PublicState; acti
           </button>
         </>
       )}
+      <button className="btn btn-secondary px-4 py-2" onClick={() => setShowPlayers((s) => !s)}>
+        👥 {state.players.length}
+      </button>
+      {showPlayers && <PlayersDrawer state={state} actions={actions} onClose={() => setShowPlayers(false)} />}
       <button
         className="btn btn-secondary px-4 py-2"
         disabled={busy}

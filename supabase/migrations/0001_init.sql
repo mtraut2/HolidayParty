@@ -51,7 +51,7 @@ create table if not exists players (
   is_bot            boolean not null default false,
   kicked            boolean not null default false,
   last_seen         timestamptz not null default now(),
-  joined_at         timestamptz not null default now(),
+  joined_at         timestamptz not null default clock_timestamp(),
   unique (room_id, token_hash)
 );
 create unique index if not exists players_room_name_uniq

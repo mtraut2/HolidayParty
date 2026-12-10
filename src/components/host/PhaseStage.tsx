@@ -51,7 +51,7 @@ function Pile({ count }: { count: number }) {
   if (count <= 0) return null;
   const balls = Math.min(count, 12);
   return (
-    <div className="absolute -top-8 flex w-full flex-wrap-reverse justify-center" aria-label={`${count} snowballs`}>
+    <div className="flex w-full flex-wrap-reverse justify-center" aria-label={`${count} snowballs`}>
       {Array.from({ length: balls }, (_, i) => (
         <span key={i} className="anim-pile relative -mx-0.5 inline-block h-5 w-5" style={{ animationDelay: `${i * 30}ms` }}>
           <span className="snowball inset-0" />
@@ -116,7 +116,7 @@ function RoundScene({ state, actions, offset }: Props) {
   switch (state.phase) {
     case "secret": {
       const acked = new Set(round.ackedIds);
-      banner = { title: "Check your phone 🤫", sub: `${round.spyCount} Spy${round.spyCount > 1 ? "s are" : " is"} hiding in the Fort…` };
+      banner = { title: "Check your phone 🤫", sub: `${round.spyCount} ${round.spyCount > 1 ? "Spies are" : "Spy is"} hiding in the Fort…` };
       slot = (p) => ({ above: acked.has(p.id) ? <span className="text-3xl">👍</span> : undefined });
       break;
     }
@@ -226,7 +226,7 @@ function splatSequence(state: PublicState, offset: number, now: number) {
       sub: `${current.votes} snowball${current.votes === 1 ? "" : "s"}`,
     };
   } else if (slipped.size > 0)
-    banner = { title: "Slipped away! 🏃", sub: `${slipped.size} Spy${slipped.size > 1 ? "s" : ""} escaped the barrage` };
+    banner = { title: "Slipped away! 🏃", sub: `${slipped.size} ${slipped.size > 1 ? "Spies" : "Spy"} escaped the barrage` };
   else banner = { title: "All Spies caught! 🎉", sub: "The Fort Crew cheers!" };
 
   const slot = (p: PublicPlayer): Slot => {
@@ -235,7 +235,7 @@ function splatSequence(state: PublicState, offset: number, now: number) {
       return {
         mood: isSpy ? "spy" : "snowy",
         above: (
-          <span className={`anim-bubble rounded-full px-3 py-1 text-lg font-bold text-white shadow ${isSpy ? "bg-[#d62828]" : "bg-ink"}`}>
+          <span className={`anim-bubble whitespace-nowrap rounded-full px-3 py-1 text-lg font-bold text-white shadow ${isSpy ? "bg-[#d62828]" : "bg-ink"}`}>
             {isSpy ? "Splatted!" : "Friendly fire!"}
           </span>
         ),
@@ -246,7 +246,7 @@ function splatSequence(state: PublicState, offset: number, now: number) {
     if (slippedPhase && slipped.has(p.id))
       return {
         mood: "spy",
-        above: <span className="anim-bubble rounded-full bg-ember px-3 py-1 text-lg font-bold text-white shadow">Slipped away!</span>,
+        above: <span className="anim-bubble whitespace-nowrap rounded-full bg-ember px-3 py-1 text-lg font-bold text-white shadow">Slipped away!</span>,
       };
     if (slippedPhase && slipped.size === 0) return { mood: "cheer", className: "anim-cheer", overlay: <TossedSnowballs /> };
     return { below: <Pile count={counts[p.id] ?? 0} /> };
@@ -288,7 +288,7 @@ function TossedSnowballs() {
 
 export function RivalFlag() {
   return (
-    <div className="pointer-events-none absolute bottom-[7vh] left-[8%] z-30 h-56 w-40 overflow-hidden">
+    <div className="pointer-events-none absolute bottom-[6vh] left-0 z-30 h-44 w-28 overflow-hidden">
       <div className="anim-flag absolute bottom-0 left-0 flex h-full flex-col items-start">
         <svg viewBox="0 0 80 110" className="h-full" aria-label="Rival flag">
           <rect x="6" y="4" width="5" height="106" rx="2" fill="#6b4f3a" />
@@ -482,7 +482,7 @@ function Finale({ state }: { state: PublicState }) {
   const players = state.players.slice(0, 30);
   return (
     <div className="absolute inset-0 overflow-hidden">
-      <div className="absolute inset-x-0 top-6 z-30 text-center">
+      <div className="absolute inset-x-0 top-10 z-30 text-center">
         <p className="anim-trophy text-7xl font-bold text-white drop-shadow-[0_4px_0_#17324d66]">
           {crewWins ? "The Fort Crew wins! 🏰" : "The Spies win! 🕵️"}
         </p>
@@ -493,20 +493,28 @@ function Finale({ state }: { state: PublicState }) {
       {crewWins ? (
         <FortScene
           players={players}
-          slot={() => ({ mood: "cheer", className: "anim-charge", above: <span className="text-2xl">📣</span> })}
+          reserveTop={220}
+          slot={(p) => ({
+            mood: "cheer",
+            className: "anim-charge",
+            delayMs: (players.indexOf(p) % 6) * 380,
+            above: <span className="text-3xl">{players.indexOf(p) % 2 ? "📣" : "❄️"}</span>,
+          })}
         />
       ) : (
-        <div className="absolute inset-0">
-          <FortScene players={players} slot={() => ({ mood: "worried" })} />
-          <div className="absolute inset-x-0 bottom-[9vh] z-30 flex justify-center gap-4">
-            {Array.from({ length: 8 }, (_, i) => (
-              <div key={i} className="anim-overrun" style={{ animationDelay: `${i * 140}ms` }}>
-                <Character id={`rival-${i}`} hat="#d62828" scarf="#1d1d1d" mood="spy" size={120} />
+        <>
+          <FortScene players={players} reserveTop={220} slot={() => ({ mood: "worried", dim: true })} />
+          <div className="absolute inset-x-0 bottom-[3vh] z-30 flex justify-around px-8">
+            {Array.from({ length: 7 }, (_, i) => (
+              <div key={i} className="anim-overrun" style={{ animationDelay: `${i * 160}ms` }}>
+                <div className="anim-cheer" style={{ animationDelay: `${i * 90}ms` }}>
+                  <Character id={`rival-${i}`} hat="#d62828" scarf="#1d1d1d" mood="spy" size={130} />
+                </div>
               </div>
             ))}
           </div>
           <RivalFlag />
-        </div>
+        </>
       )}
     </div>
   );

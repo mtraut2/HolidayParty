@@ -1,24 +1,36 @@
 "use client";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PublicPlayer } from "@/lib/game/types";
 import { Character, type CharacterMood } from "@/components/Character";
 
 export type Slot = {
   mood?: CharacterMood;
   above?: ReactNode; // speech bubble, badge…
-  below?: ReactNode; // snowball pile…
+  below?: ReactNode; // snowball pile at the feet…
   overlay?: ReactNode; // flying snowballs, splats…
   dim?: boolean;
   className?: string; // per-character animation
+  delayMs?: number; // stagger for that animation
   onClick?: () => void;
 };
 
-export function characterSize(count: number): number {
-  if (count <= 6) return 150;
-  if (count <= 10) return 125;
-  if (count <= 16) return 105;
-  if (count <= 24) return 88;
-  return 78;
+const GAP_X = 18;
+const ROW_GAP = 14;
+const ABOVE_H = 48;
+
+function slotHeight(size: number) {
+  return ABOVE_H + size * 1.2 + Math.max(14, size / 6.5) * 1.6 + 8;
+}
+
+/** Largest character size that fits `n` players into the box. */
+export function fitSize(n: number, width: number, height: number): number {
+  if (n === 0 || width <= 0 || height <= 0) return 120;
+  for (let s = 190; s >= 48; s -= 2) {
+    const perRow = Math.max(1, Math.floor((width - 40 + GAP_X) / (s * 1.15 + GAP_X)));
+    const rows = Math.ceil(n / perRow);
+    if (rows * slotHeight(s) + (rows - 1) * ROW_GAP <= height) return s;
+  }
+  return 48;
 }
 
 /** The inside of the snow fort: players standing in rows behind the front wall. */
@@ -27,48 +39,68 @@ export function FortScene({
   slot,
   children,
   popIn = false,
+  reserveTop = 150,
 }: {
   players: PublicPlayer[];
   slot?: (p: PublicPlayer) => Slot;
   children?: ReactNode;
   popIn?: boolean;
+  reserveTop?: number; // room for the banner
 }) {
-  const size = characterSize(players.length);
+  const box = useRef<HTMLDivElement>(null);
+  const [dims, setDims] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setDims({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const size = fitSize(players.length, dims.w, dims.h - reserveTop);
+  const labelSize = Math.max(14, size / 6.5);
+
   return (
     <div className="relative flex h-full w-full flex-col">
       <FortBackdrop />
-      <div className="relative z-10 flex flex-1 flex-wrap content-end items-end justify-center gap-x-4 gap-y-1 px-10 pb-[7vh]">
-        {players.map((p, i) => {
-          const s = slot?.(p) ?? {};
-          const Tag = s.onClick ? "button" : "div";
-          return (
-            <Tag
-              key={p.id}
-              onClick={s.onClick}
-              className={`relative flex flex-col items-center ${s.dim ? "opacity-40 grayscale" : ""} ${popIn ? "anim-pop-in" : ""}`}
-              style={{ width: size * 1.15, animationDelay: popIn ? `${(i % 10) * 40}ms` : undefined }}
-            >
-              <div className="flex min-h-[2.5rem] w-full items-end justify-center">{s.above}</div>
-              <div className={`relative ${s.className ?? ""}`}>
-                <Character id={p.id} hat={p.hat} scarf={p.scarf} size={size} mood={s.mood} />
-                {s.overlay}
-              </div>
-              <div className="relative -mt-2 flex w-full flex-col items-center">
-                {s.below}
+      <div ref={box} className="relative z-10 min-h-0 flex-1 px-5 pb-[6.5vh]">
+        <div
+          className="absolute inset-x-5 bottom-[6.5vh] flex flex-wrap content-end items-end justify-center"
+          style={{ columnGap: GAP_X, rowGap: ROW_GAP }}
+        >
+          {players.map((p, i) => {
+            const s = slot?.(p) ?? {};
+            const Tag = s.onClick ? "button" : "div";
+            return (
+              <Tag
+                key={p.id}
+                onClick={s.onClick}
+                className={`relative flex flex-col items-center transition-opacity duration-500 ${s.dim ? "opacity-40 grayscale" : ""} ${
+                  popIn ? "anim-pop-in" : ""
+                }`}
+                style={{ width: size * 1.15, animationDelay: popIn ? `${(i % 10) * 40}ms` : undefined }}
+              >
+                <div className="flex w-full items-end justify-center" style={{ height: ABOVE_H }}>
+                  {s.above}
+                </div>
+                <div className={`relative ${s.className ?? ""}`} style={s.delayMs ? { animationDelay: `${s.delayMs}ms` } : undefined}>
+                  <Character id={p.id} hat={p.hat} scarf={p.scarf} size={size} mood={s.mood} />
+                  {s.below && <div className="absolute -right-3 bottom-1 z-10 flex w-[55%] justify-center">{s.below}</div>}
+                  {s.overlay}
+                </div>
                 <span
-                  className={`max-w-full truncate rounded-full px-3 py-0.5 text-center font-bold shadow ${
+                  className={`-mt-1 max-w-full truncate rounded-full px-3 py-0.5 text-center font-bold shadow ${
                     p.online ? "bg-white text-ink" : "bg-white/60 text-ink/50"
                   }`}
-                  style={{ fontSize: Math.max(14, size / 6.5) }}
+                  style={{ fontSize: labelSize }}
                   title={p.online ? p.name : `${p.name} (offline)`}
                 >
                   {p.name}
                   {!p.online && " 💤"}
                 </span>
-              </div>
-            </Tag>
-          );
-        })}
+              </Tag>
+            );
+          })}
+        </div>
       </div>
       <FortWall />
       {children}
@@ -79,20 +111,29 @@ export function FortScene({
 function FortBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {/* far hills */}
-      <svg className="absolute bottom-[18%] left-0 h-[30%] w-full" viewBox="0 0 1000 200" preserveAspectRatio="none">
-        <path d="M0 140 C120 60 220 90 320 110 C420 40 560 50 650 110 C760 70 880 60 1000 120 L1000 200 L0 200 Z" fill="#e8f5fd" />
-        <path d="M0 170 C150 120 300 150 450 160 C600 110 780 130 1000 160 L1000 200 L0 200 Z" fill="#f6fbff" />
+      {/* sun */}
+      <div className="absolute right-[12%] top-[6%] h-28 w-28 rounded-full bg-[#fff6d6] opacity-80 blur-[2px] shadow-[0_0_80px_30px_#fff3c4]" />
+      {/* far hills with pines */}
+      <svg className="absolute bottom-[30%] left-0 h-[32%] w-full" viewBox="0 0 1000 200" preserveAspectRatio="none">
+        <path d="M0 140 C120 60 220 90 320 110 C420 40 560 50 650 110 C760 70 880 60 1000 120 L1000 200 L0 200 Z" fill="#e3f2fc" />
+        {[60, 140, 380, 450, 700, 760, 900].map((x, i) => (
+          <path key={x} d={`M${x} ${150 - (i % 3) * 10} l12 -34 l12 34 z`} fill="#9cc9b8" opacity="0.7" />
+        ))}
+        <path d="M0 170 C150 120 300 150 450 160 C600 110 780 130 1000 160 L1000 200 L0 200 Z" fill="#f4faff" />
       </svg>
-      {/* back wall of the fort */}
-      <div className="absolute inset-x-0 bottom-0 h-[38%] bg-gradient-to-b from-[#f2f8fc] to-white" />
-      <svg className="absolute bottom-[34%] left-0 h-[8%] w-full" viewBox="0 0 1000 60" preserveAspectRatio="none">
-        <path
-          d="M0 60 L0 20 L60 20 L60 0 L120 0 L120 20 L200 20 L200 0 L260 0 L260 20 L340 20 L340 0 L400 0 L400 20 L480 20 L480 0 L540 0 L540 20 L620 20 L620 0 L680 0 L680 20 L760 20 L760 0 L820 0 L820 20 L900 20 L900 0 L960 0 L960 20 L1000 20 L1000 60 Z"
-          fill="#ffffff"
-          stroke="#dbeaf5"
-          strokeWidth="2"
-        />
+      {/* back wall of the fort, made of packed snow blocks */}
+      <div className="absolute inset-x-0 bottom-0 h-[32%] bg-gradient-to-b from-[#eef6fc] to-white" />
+      <svg className="absolute bottom-[31.5%] left-0 h-[7%] w-full" viewBox="0 0 1000 50" preserveAspectRatio="none">
+        {Array.from({ length: 10 }, (_, i) => (
+          <rect key={i} x={i * 100 + 8} y="4" width="64" height="50" rx="10" fill="#ffffff" stroke="#d9e8f3" strokeWidth="2" />
+        ))}
+      </svg>
+      <svg className="absolute bottom-[14%] left-0 h-[18%] w-full opacity-60" viewBox="0 0 1000 100" preserveAspectRatio="none">
+        {Array.from({ length: 3 }, (_, row) =>
+          Array.from({ length: 9 }, (_, i) => (
+            <rect key={`${row}-${i}`} x={i * 115 + (row % 2) * 57 - 20} y={row * 33 + 2} width="108" height="29" rx="8" fill="none" stroke="#dcebf6" strokeWidth="2" />
+          )),
+        )}
       </svg>
     </div>
   );
@@ -100,10 +141,16 @@ function FortBackdrop() {
 
 function FortWall() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[9vh]">
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[8vh]">
       <svg className="h-full w-full" viewBox="0 0 1000 80" preserveAspectRatio="none">
-        <path d="M0 80 L0 22 C40 10 80 14 120 20 C170 6 220 10 270 18 C330 6 390 12 440 20 C500 8 560 10 610 18 C670 6 730 12 790 20 C850 8 920 10 1000 22 L1000 80 Z" fill="#ffffff" />
-        <path d="M0 48 L1000 48 M0 66 L1000 66 M100 22 L100 48 M260 20 L260 48 M420 20 L420 48 M580 20 L580 48 M740 20 L740 48 M900 22 L900 48 M180 48 L180 66 M340 48 L340 66 M500 48 L500 66 M660 48 L660 66 M820 48 L820 66" stroke="#dbeaf5" strokeWidth="3" />
+        <defs>
+          <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ffffff" />
+            <stop offset="1" stopColor="#e4f0f8" />
+          </linearGradient>
+        </defs>
+        <path d="M0 80 L0 18 C40 8 80 12 120 16 C170 4 220 8 270 14 C330 4 390 10 440 16 C500 6 560 8 610 14 C670 4 730 10 790 16 C850 6 920 8 1000 18 L1000 80 Z" fill="url(#wall)" />
+        <path d="M0 46 L1000 46 M100 18 L100 46 M260 16 L260 46 M420 16 L420 46 M580 16 L580 46 M740 16 L740 46 M900 18 L900 46 M180 46 L180 80 M340 46 L340 80 M500 46 L500 80 M660 46 L660 80 M820 46 L820 80" stroke="#d3e4f0" strokeWidth="3" />
       </svg>
     </div>
   );

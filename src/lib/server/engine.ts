@@ -168,7 +168,7 @@ async function currentRound(ctx: Ctx): Promise<RoundRow | null> {
 }
 
 async function roomPlayers(q: Tx | ReturnType<typeof sql>, roomId: string): Promise<PlayerRow[]> {
-  return q<PlayerRow[]>`select * from players where room_id = ${roomId} and not kicked order by joined_at`;
+  return q<PlayerRow[]>`select * from players where room_id = ${roomId} and not kicked order by joined_at, id`;
 }
 
 // ---------------------------------------------------------------- round lifecycle

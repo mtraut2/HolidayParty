@@ -6,6 +6,7 @@ import { storage } from "@/lib/client/storage";
 import { useCountdown, useHostSync } from "@/lib/client/sync";
 import { PHASE_LABELS, type PublicState } from "@/lib/game/types";
 import { MIN_PLAYERS } from "@/lib/game/rules";
+import { Snowfall } from "@/components/Snowfall";
 import { Timer } from "@/components/Timer";
 import { Lobby } from "./Lobby";
 import { PhaseStage } from "./PhaseStage";
@@ -111,9 +112,13 @@ function HostGame({ code, token, dev }: { code: string; token: string; dev: bool
 
   if (!state) return <Center>{error ?? "Loading the Fort…"}</Center>;
   const actions: HostActions = { run, busy };
+  // Snow falls faster as the timer runs low.
+  const ms = countdown.msLeft;
+  const snowSpeed = ms != null && state.pausedRemainingMs == null && ms < 15_000 ? 1 + ((15_000 - ms) / 15_000) * 3.5 : 1;
 
   return (
     <main className="relative flex h-dvh flex-col overflow-hidden">
+      <Snowfall speed={snowSpeed} />
       <TopBar state={state} msLeft={countdown.msLeft} />
       <div className="relative min-h-0 flex-1">
         {state.phase === "lobby" ? (
