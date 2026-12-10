@@ -31,10 +31,10 @@ export const api = {
       headers: token ? { "x-player-token": token } : {},
     }),
   me: (code: string, token: string) => call<MeResponse>(`${room(code)}/me`, { headers: { "x-player-token": token } }),
-  action: (code: string, token: string, type: string, value = "") =>
+  action: (code: string, token: string, type: string, value = "", force = false) =>
     call<{ ok: boolean; error?: string }>(`${room(code)}/action`, {
       method: "POST",
-      body: JSON.stringify({ type, value }),
+      body: JSON.stringify({ type, value, force }),
       headers: { "x-player-token": token },
     }),
   host: (code: string, hostToken: string, body: Record<string, unknown>) =>

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { api } from "@/lib/client/api";
+import { ApiError, api } from "@/lib/client/api";
 import { storage } from "@/lib/client/storage";
 import { useCountdown, usePlayerSync } from "@/lib/client/sync";
 import { PHASE_LABELS, type MyState, type PublicPlayer, type PublicState } from "@/lib/game/types";
@@ -134,21 +134,24 @@ function Waiting({ me }: { me: MyState }) {
 function useSend(code: string, token: string, refresh: () => Promise<void>) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  async function send(type: string, value = "") {
+  const [warning, setWarning] = useState<string | null>(null);
+  async function send(type: string, value = "", force = false) {
     setBusy(true);
     setError(null);
+    setWarning(null);
     try {
-      await api.action(code, token, type, value);
+      await api.action(code, token, type, value, force);
       await refresh();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't send. Try again.");
+      if (e instanceof ApiError && e.status === 409) setWarning(e.message);
+      else setError(e instanceof Error ? e.message : "Couldn't send. Try again.");
       return false;
     } finally {
       setBusy(false);
     }
   }
-  return { send, busy, error };
+  return { send, busy, error, warning, clearWarning: () => setWarning(null) };
 }
 
 function Secret({ me, code, token, refresh }: ViewProps) {
@@ -211,7 +214,7 @@ function RoleReminder({ me }: { me: MyState }) {
 
 function CodewordInput({ me, code, token, refresh }: ViewProps) {
   const [value, setValue] = useState("");
-  const { send, busy, error } = useSend(code, token, refresh);
+  const { send, busy, error, warning, clearWarning } = useSend(code, token, refresh);
   if (me.codeword)
     return (
       <>
@@ -239,22 +242,39 @@ function CodewordInput({ me, code, token, refresh }: ViewProps) {
         <p className="text-center text-sm text-ink/70">
           {me.role === "spy"
             ? "Guess something that fits the category without giving yourself away."
-            : "Prove you know the Password, without giving it away to the Spies."}
+            : `Prove you know the Password, without giving it away to the Spies. Using the Password (or part of it) costs ${100} points.`}
         </p>
         <input
           id="codeword"
           className={`field text-center text-2xl ${error ? "anim-shake border-berry" : ""}`}
           value={value}
-          onChange={(e) => setValue(e.target.value.slice(0, MAX_CODEWORD_LENGTH))}
+          onChange={(e) => {
+            setValue(e.target.value.slice(0, MAX_CODEWORD_LENGTH));
+            clearWarning();
+          }}
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
           autoFocus
         />
         {error && <p className="text-center font-semibold text-berry">{error}</p>}
-        <button className="btn btn-primary text-xl" disabled={busy || !value.trim()}>
-          Send Code Word
-        </button>
+        {warning ? (
+          <div className="anim-fade-up flex flex-col gap-2 rounded-2xl bg-sun/30 p-3">
+            <p className="text-center font-semibold">⚠️ {warning}</p>
+            <div className="flex gap-2">
+              <button type="button" className="btn btn-secondary flex-1 whitespace-nowrap px-3" onClick={clearWarning}>
+                Change it
+              </button>
+              <button type="button" className="btn btn-ember flex-1 whitespace-nowrap px-3" disabled={busy} onClick={() => send("codeword", value, true)}>
+                Send it (−100)
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="btn btn-primary text-xl" disabled={busy || !value.trim()}>
+            Send Code Word
+          </button>
+        )}
       </form>
     </>
   );

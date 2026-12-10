@@ -87,7 +87,9 @@ async function main() {
     const tick = await req(`${R}/tick`, { method: "POST" });
     const hostView = await host("check");
     for (const r of [pub, tick, hostView]) {
-      assert.ok(!r.raw.toLowerCase().includes(`"${password.toLowerCase()}"`), `Password leaked in public state (${label})`);
+      // Players may type the Password as a Code Word (and are penalized), so ignore that list.
+      const scrubbed = JSON.stringify({ ...r.data, round: r.data.round && { ...r.data.round, codewords: null } });
+      assert.ok(!scrubbed.toLowerCase().includes(`"${password.toLowerCase()}"`), `Password leaked in public state (${label})`);
       assert.ok(!r.raw.includes('"role"'), `roles leaked (${label})`);
       if (!["splat", "last_throw", "round_results"].includes(r.data.phase)) assert.equal(r.data.round?.spyIds ?? null, null, `spyIds leaked (${label})`);
     }
@@ -120,11 +122,18 @@ async function main() {
   ok("empty and multi-word Code Words are rejected");
 
   const ruleBreaker = crewIds[0];
-  assert.equal((await act(ruleBreaker, "codeword", password.replace(/\s+/g, ""))).status, 200);
-  ok("a Code Word containing the Password is accepted (not blocked)");
+  const warned = await act(ruleBreaker, "codeword", password.replace(/\s+/g, ""));
+  assert.equal(warned.status, 409);
+  assert.match(warned.data.error, /gives away the Password/);
+  ok("Fort Crew get a private heads-up before sending a Password-revealing Code Word");
+  const fx = (id, type, value) => req(`${R}/action`, { method: "POST", body: { type, value, force: true }, headers: { "x-player-token": tokenOf(id) } });
+  assert.equal((await fx(ruleBreaker, "codeword", password.replace(/\s+/g, ""))).status, 200);
+  ok("…and can send it anyway");
   await leakCheck("codewords");
   for (const id of crewIds.slice(1, -1)) assert.equal((await act(id, "codeword", `hint${id.slice(0, 3)}`.replace(/\d/g, "x"))).status, 200);
-  assert.equal((await act(spyId, "codeword", "fluffy")).status, 200);
+  const spyMatch = await act(spyId, "codeword", password.replace(/\s+/g, ""));
+  assert.equal(spyMatch.status, 200);
+  ok("a Spy typing the Password gets no warning (nothing to probe)");
   s = (await req(`${R}/state`)).data;
   assert.equal(s.phase, "codewords");
   assert.equal(s.round.codewords, null);
@@ -136,7 +145,7 @@ async function main() {
   assert.equal(s.phase, "reveal");
   assert.equal(s.round.codewords[silent], "🤐");
   assert.equal(s.round.codewords[ruleBreaker], password.replace(/\s+/g, ""));
-  assert.equal(s.round.codewords[spyId], "fluffy");
+  assert.equal(s.round.codewords[spyId], password.replace(/\s+/g, ""));
   ok("reveal: missing Code Word shows 🤐, a Password-revealing one shows as typed (no giveaway)");
   await leakCheck("reveal");
 

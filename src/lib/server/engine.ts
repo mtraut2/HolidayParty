@@ -337,7 +337,8 @@ export async function submitAction(
   player: PlayerRow,
   type: "ack" | "codeword" | "target" | "guess",
   rawValue: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+  force = false,
+): Promise<{ ok: true } | { ok: false; error: string; warning?: true }> {
   const round = await currentRound(ctx);
   const phaseFor = { ack: "secret", codeword: "codewords", target: "targeting", guess: "last_throw" } as const;
   if (!round || ctx.room.phase !== phaseFor[type])
@@ -364,6 +365,14 @@ export async function submitAction(
     // the word was the Password. It's shown as typed, and a Fort Crew player
     // who gave the Password away quietly gets a penalty at the round results.
     flagged = revealsPassword(value, round.password, round.alternates);
+    // Heads-up for Fort Crew only. A Spy's hint is never checked, so Spies get
+    // the same response whatever they type and can't use this to probe.
+    if (flagged && !isSpy && !force)
+      return {
+        ok: false,
+        warning: true,
+        error: `Heads up: "${value}" gives away the Password. Change it, or send it anyway for −${-POINTS.ruleBreak} points.`,
+      };
   } else if (type === "target") {
     if (rawValue === player.id) return { ok: false, error: "You can't hit yourself!" };
     if (!round.participant_ids.includes(rawValue)) return { ok: false, error: "Pick someone who's playing this round." };
@@ -509,7 +518,7 @@ async function runBots(ctx: Ctx) {
       value = Math.random() < 0.3 ? round.password : words[Math.floor(Math.random() * words.length)];
     }
     const seq = ctx.room.phase_seq;
-    await submitAction(ctx, bot, kind, value);
+    await submitAction(ctx, bot, kind, value, true);
     if (ctx.room.phase_seq !== seq) break; // everyone done: the phase moved on
   }
 }
