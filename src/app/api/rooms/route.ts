@@ -16,7 +16,7 @@ export async function POST() {
     for (let attempt = 0; attempt < 20; attempt++) {
       const code = randomRoomCode();
       const rows = await sql()`
-        insert into rooms (code, host_token_hashes, host_pin_hash, settings)
+        insert into snowball.rooms (code, host_token_hashes, host_pin_hash, settings)
         values (${code}, ${[hashSecret(hostToken)]}, ${hashSecret(pin, code)}, ${sql().json(defaultSettings(packs))})
         on conflict (code) do nothing returning id`;
       if (rows.length) return json({ code, pin, hostToken });

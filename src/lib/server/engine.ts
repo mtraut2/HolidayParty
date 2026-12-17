@@ -132,13 +132,13 @@ export async function withRoom<T>(
   let roomId = "";
   let changed = false;
   const result = await sql().begin(async (tx) => {
-    const [room] = await tx<RoomRow[]>`select * from rooms where code = ${code.toUpperCase()} for update`;
+    const [room] = await tx<RoomRow[]>`select * from snowball.rooms where code = ${code.toUpperCase()} for update`;
     if (!room) throw new GameError("Room not found. Check the code?", 404);
     roomId = room.id;
     const ctx: Ctx = { tx, room, changed: false };
     const out = await fn(ctx);
     if (ctx.changed) {
-      await tx`update rooms set version = version + 1, updated_at = now() where id = ${room.id}`;
+      await tx`update snowball.rooms set version = version + 1, updated_at = now() where id = ${room.id}`;
       changed = true;
     }
     return out;
@@ -154,7 +154,7 @@ export async function withRoom<T>(
 async function setPhase(ctx: Ctx, phase: Phase, durationMs: number | null) {
   const endsAt = durationMs == null ? null : new Date(Date.now() + durationMs);
   const [room] = await ctx.tx<RoomRow[]>`
-    update rooms set phase = ${phase}, phase_seq = phase_seq + 1, phase_started_at = now(),
+    update snowball.rooms set phase = ${phase}, phase_seq = phase_seq + 1, phase_started_at = now(),
       phase_ends_at = ${endsAt}, paused_remaining_ms = null
     where id = ${ctx.room.id} returning *`;
   ctx.room = room;
@@ -164,13 +164,13 @@ async function setPhase(ctx: Ctx, phase: Phase, durationMs: number | null) {
 async function currentRound(ctx: Ctx): Promise<RoundRow | null> {
   if (ctx.room.round_number < 1) return null;
   const [r] = await ctx.tx<RoundRow[]>`
-    select * from rounds where room_id = ${ctx.room.id} and game_number = ${ctx.room.game_number}
+    select * from snowball.rounds where room_id = ${ctx.room.id} and game_number = ${ctx.room.game_number}
       and round_number = ${ctx.room.round_number}`;
   return r ?? null;
 }
 
 async function roomPlayers(q: Tx | ReturnType<typeof sql>, roomId: string): Promise<PlayerRow[]> {
-  return q<PlayerRow[]>`select * from players where room_id = ${roomId} and not kicked order by joined_at, id`;
+  return q<PlayerRow[]>`select * from snowball.players where room_id = ${roomId} and not kicked order by joined_at, id`;
 }
 
 // ---------------------------------------------------------------- round lifecycle
@@ -193,7 +193,7 @@ export async function startGame(ctx: Ctx) {
   if (ctx.room.phase !== "lobby") throw new GameError("The game has already started.");
   const players = await roomPlayers(ctx.tx, ctx.room.id);
   if (players.length < MIN_PLAYERS) throw new GameError(`You need at least ${MIN_PLAYERS} players to start.`);
-  await ctx.tx`update players set active_from_round = 1, score = 0 where room_id = ${ctx.room.id}`;
+  await ctx.tx`update snowball.players set active_from_round = 1, score = 0 where room_id = ${ctx.room.id}`;
   await startRound(ctx, 1);
 }
 
@@ -211,11 +211,11 @@ async function startRound(ctx: Ctx, roundNumber: number) {
   const spies = pickSpies(participants.map((p) => p.id));
 
   await ctx.tx`
-    insert into rounds (room_id, game_number, round_number, pack_id, category, password, alternates, participant_ids, spy_ids)
+    insert into snowball.rounds (room_id, game_number, round_number, pack_id, category, password, alternates, participant_ids, spy_ids)
     values (${ctx.room.id}, ${ctx.room.game_number}, ${roundNumber}, ${pack.id}, ${pack.category}, ${word.word},
       ${ctx.tx.json(word.alternates ?? [])}, ${participants.map((p) => p.id)}, ${spies})
     on conflict (room_id, game_number, round_number) do nothing`;
-  await ctx.tx`update rooms set round_number = ${roundNumber}, used_words = ${ctx.tx.json(used)} where id = ${ctx.room.id}`;
+  await ctx.tx`update snowball.rooms set round_number = ${roundNumber}, used_words = ${ctx.tx.json(used)} where id = ${ctx.room.id}`;
   ctx.room.round_number = roundNumber;
   ctx.room.used_words = used;
   await setPhase(ctx, "secret", PHASE_DURATIONS.secret!);
@@ -244,7 +244,7 @@ export async function advance(ctx: Ctx) {
       if (!round) return finishGame(ctx);
       const votes = await roundVotes(ctx.tx, round);
       const hits = computeHits(tallyVotes(votes), round.spy_ids.length);
-      await ctx.tx`update rounds set hit_ids = ${hits} where id = ${round.id}`;
+      await ctx.tx`update snowball.rounds set hit_ids = ${hits} where id = ${round.id}`;
       const slipped = round.spy_ids.filter((id) => !hits.includes(id));
       return setPhase(ctx, "splat", splatDuration(hits.length, slipped.length));
     }
@@ -264,15 +264,15 @@ export async function advance(ctx: Ctx) {
 }
 
 async function roundVotes(q: Tx | ReturnType<typeof sql>, round: RoundRow): Promise<Map<string, string>> {
-  const rows = await q<SubmissionRow[]>`select * from submissions where round_id = ${round.id} and kind = 'target'`;
+  const rows = await q<SubmissionRow[]>`select * from snowball.submissions where round_id = ${round.id} and kind = 'target'`;
   const participants = new Set(round.participant_ids);
   return new Map(rows.filter((r) => participants.has(r.player_id)).map((r) => [r.player_id, r.value]));
 }
 
 async function scoreCurrentRound(ctx: Ctx, round: RoundRow) {
   if (round.scored) return;
-  await ctx.tx`update rounds set scored = true where id = ${round.id}`;
-  const subs = await ctx.tx<SubmissionRow[]>`select * from submissions where round_id = ${round.id}`;
+  await ctx.tx`update snowball.rounds set scored = true where id = ${round.id}`;
+  const subs = await ctx.tx<SubmissionRow[]>`select * from snowball.submissions where round_id = ${round.id}`;
   const votes = new Map(subs.filter((s) => s.kind === "target").map((s) => [s.player_id, s.value]));
   const correctGuessers = subs.filter((s) => s.kind === "guess" && s.correct).map((s) => s.player_id);
   const ruleBreakers = subs.filter((s) => s.kind === "codeword" && s.flagged).map((s) => s.player_id);
@@ -286,12 +286,12 @@ async function scoreCurrentRound(ctx: Ctx, round: RoundRow) {
   });
   for (const e of events) {
     await ctx.tx`
-      insert into score_events (room_id, game_number, round_id, player_id, role, reason, points)
+      insert into snowball.score_events (room_id, game_number, round_id, player_id, role, reason, points)
       values (${ctx.room.id}, ${ctx.room.game_number}, ${round.id}, ${e.playerId}, ${e.role}, ${e.reason}, ${e.points})`;
   }
   const totals = new Map<string, number>();
   for (const e of events) totals.set(e.playerId, (totals.get(e.playerId) ?? 0) + e.points);
-  for (const [id, pts] of totals) await ctx.tx`update players set score = score + ${pts} where id = ${id}`;
+  for (const [id, pts] of totals) await ctx.tx`update snowball.players set score = score + ${pts} where id = ${id}`;
 }
 
 /** Ends a phase early once every online player who needs to act has acted. */
@@ -307,13 +307,13 @@ export async function maybeAdvanceEarly(ctx: Ctx) {
   const round = await currentRound(ctx);
   if (!round) return;
   const players = await ctx.tx<PlayerRow[]>`
-    select * from players where id = any(${round.participant_ids}) and not kicked`;
+    select * from snowball.players where id = any(${round.participant_ids}) and not kicked`;
   const needed = players.filter(
     (p) => isOnline(p) && (kind !== "guess" || round.spy_ids.includes(p.id)),
   );
   if (needed.length === 0) return;
   const done = await ctx.tx<{ player_id: string }[]>`
-    select player_id from submissions where round_id = ${round.id} and kind = ${kind}`;
+    select player_id from snowball.submissions where round_id = ${round.id} and kind = ${kind}`;
   const doneSet = new Set(done.map((d) => d.player_id));
   if (needed.every((p) => doneSet.has(p.id))) await advance(ctx);
 }
@@ -348,7 +348,7 @@ export async function submitAction(
   if (ctx.room.paused_remaining_ms != null) return { ok: false, error: "The game is paused." };
 
   const [existing] = await ctx.tx<SubmissionRow[]>`
-    select * from submissions where round_id = ${round.id} and player_id = ${player.id} and kind = ${type}`;
+    select * from snowball.submissions where round_id = ${round.id} and player_id = ${player.id} and kind = ${type}`;
   if (existing) return type === "ack" ? { ok: true } : { ok: false, error: "You've already sent that one." };
 
   const isSpy = round.spy_ids.includes(player.id);
@@ -386,7 +386,7 @@ export async function submitAction(
   }
 
   await ctx.tx`
-    insert into submissions (round_id, player_id, kind, value, flagged, correct)
+    insert into snowball.submissions (round_id, player_id, kind, value, flagged, correct)
     values (${round.id}, ${player.id}, ${type}, ${value}, ${flagged}, ${correct})
     on conflict do nothing`;
   ctx.changed = true;
@@ -400,7 +400,7 @@ export async function pause(ctx: Ctx) {
   const r = ctx.room;
   if (r.paused_remaining_ms != null || !r.phase_ends_at) return;
   const remaining = Math.max(0, new Date(r.phase_ends_at).getTime() - Date.now());
-  await ctx.tx`update rooms set paused_remaining_ms = ${remaining}, phase_ends_at = null where id = ${r.id}`;
+  await ctx.tx`update snowball.rooms set paused_remaining_ms = ${remaining}, phase_ends_at = null where id = ${r.id}`;
   ctx.changed = true;
 }
 
@@ -408,17 +408,17 @@ export async function resume(ctx: Ctx) {
   const r = ctx.room;
   if (r.paused_remaining_ms == null) return;
   const endsAt = new Date(Date.now() + r.paused_remaining_ms);
-  await ctx.tx`update rooms set paused_remaining_ms = null, phase_ends_at = ${endsAt} where id = ${r.id}`;
+  await ctx.tx`update snowball.rooms set paused_remaining_ms = null, phase_ends_at = ${endsAt} where id = ${r.id}`;
   ctx.changed = true;
 }
 
 export async function addTime(ctx: Ctx, ms: number) {
   const r = ctx.room;
   if (r.paused_remaining_ms != null) {
-    await ctx.tx`update rooms set paused_remaining_ms = paused_remaining_ms + ${ms} where id = ${r.id}`;
+    await ctx.tx`update snowball.rooms set paused_remaining_ms = paused_remaining_ms + ${ms} where id = ${r.id}`;
   } else if (r.phase_ends_at) {
     const base = Math.max(Date.now(), new Date(r.phase_ends_at).getTime());
-    await ctx.tx`update rooms set phase_ends_at = ${new Date(base + ms)} where id = ${r.id}`;
+    await ctx.tx`update snowball.rooms set phase_ends_at = ${new Date(base + ms)} where id = ${r.id}`;
   } else return;
   ctx.changed = true;
 }
@@ -432,7 +432,7 @@ export async function updateSettings(ctx: Ctx, input: Partial<Settings>) {
     // Mid-game: allow changing the number of rounds, but never below the current round.
     s.rounds = Math.max(s.rounds, ctx.room.round_number);
   }
-  await ctx.tx`update rooms set settings = ${ctx.tx.json(s)} where id = ${ctx.room.id}`;
+  await ctx.tx`update snowball.rooms set settings = ${ctx.tx.json(s)} where id = ${ctx.room.id}`;
   ctx.room.settings = s;
   ctx.changed = true;
 }
@@ -440,12 +440,12 @@ export async function updateSettings(ctx: Ctx, input: Partial<Settings>) {
 export async function removeCodeword(ctx: Ctx, playerId: string) {
   const round = await currentRound(ctx);
   if (!round) return;
-  await ctx.tx`update submissions set removed = true where round_id = ${round.id} and player_id = ${playerId} and kind = 'codeword'`;
+  await ctx.tx`update snowball.submissions set removed = true where round_id = ${round.id} and player_id = ${playerId} and kind = 'codeword'`;
   ctx.changed = true;
 }
 
 export async function kickPlayer(ctx: Ctx, playerId: string) {
-  await ctx.tx`update players set kicked = true where id = ${playerId} and room_id = ${ctx.room.id}`;
+  await ctx.tx`update snowball.players set kicked = true where id = ${playerId} and room_id = ${ctx.room.id}`;
   ctx.changed = true;
   await maybeAdvanceEarly(ctx);
 }
@@ -456,8 +456,8 @@ export async function endGame(ctx: Ctx) {
 }
 
 export async function playAgain(ctx: Ctx) {
-  await ctx.tx`update players set score = 0, active_from_round = 1 where room_id = ${ctx.room.id}`;
-  await ctx.tx`update rooms set game_number = game_number + 1, round_number = 0 where id = ${ctx.room.id}`;
+  await ctx.tx`update snowball.players set score = 0, active_from_round = 1 where room_id = ${ctx.room.id}`;
+  await ctx.tx`update snowball.rooms set game_number = game_number + 1, round_number = 0 where id = ${ctx.room.id}`;
   ctx.room.game_number += 1;
   ctx.room.round_number = 0;
   await setPhase(ctx, "lobby", null);
@@ -482,7 +482,7 @@ export async function addBots(ctx: Ctx, count: number, makePlayer: (name: string
     await makePlayer(name);
     added++;
   }
-  await ctx.tx`update rooms set dev_mode = true where id = ${ctx.room.id}`;
+  await ctx.tx`update snowball.rooms set dev_mode = true where id = ${ctx.room.id}`;
   ctx.room.dev_mode = true;
   ctx.changed = true;
 }
@@ -495,9 +495,9 @@ async function runBots(ctx: Ctx) {
   ];
   if (!kind) return;
   const bots = await ctx.tx<PlayerRow[]>`
-    select p.* from players p where p.room_id = ${ctx.room.id} and p.is_bot and not p.kicked
+    select p.* from snowball.players p where p.room_id = ${ctx.room.id} and p.is_bot and not p.kicked
       and p.id = any(${round.participant_ids})
-      and not exists (select 1 from submissions s where s.round_id = ${round.id} and s.player_id = p.id and s.kind = ${kind})`;
+      and not exists (select 1 from snowball.submissions s where s.round_id = ${round.id} and s.player_id = p.id and s.kind = ${kind})`;
   const elapsed = Date.now() - new Date(ctx.room.phase_started_at).getTime();
   if (elapsed < 1500) return;
   const packs = kind === "guess" ? await loadPacks(ctx.tx) : [];
@@ -542,7 +542,7 @@ const AFTER_SPLAT: Phase[] = ["splat", "last_throw", "round_results"];
 /** The state everyone may see. Contains NO roles and NO Password before the reveal. */
 export async function buildPublicState(roomId: string): Promise<PublicState> {
   const q = sql();
-  const [room] = await q<RoomRow[]>`select * from rooms where id = ${roomId}`;
+  const [room] = await q<RoomRow[]>`select * from snowball.rooms where id = ${roomId}`;
   if (!room) throw new GameError("Room not found.", 404);
   const players = await roomPlayers(q, room.id);
   const ranks = rankPlayers(players);
@@ -552,8 +552,8 @@ export async function buildPublicState(roomId: string): Promise<PublicState> {
   let subs: SubmissionRow[] = [];
   if (room.round_number > 0 && room.phase !== "lobby") {
     [round] = await q<RoundRow[]>`
-      select * from rounds where room_id = ${room.id} and game_number = ${room.game_number} and round_number = ${room.round_number}`;
-    if (round) subs = await q<SubmissionRow[]>`select * from submissions where round_id = ${round.id}`;
+      select * from snowball.rounds where room_id = ${room.id} and game_number = ${room.game_number} and round_number = ${room.round_number}`;
+    if (round) subs = await q<SubmissionRow[]>`select * from snowball.submissions where round_id = ${round.id}`;
   }
 
   const participants = new Set(round?.participant_ids ?? []);
@@ -607,7 +607,7 @@ export async function buildPublicState(roomId: string): Promise<PublicState> {
     let results: PublicRound["results"] = null;
     if (phase === "round_results") {
       const events = await q<{ player_id: string; points: number }[]>`
-        select player_id, points from score_events where round_id = ${round.id}`;
+        select player_id, points from snowball.score_events where round_id = ${round.id}`;
       const points: Record<string, number> = {};
       for (const e of events) points[e.player_id] = (points[e.player_id] ?? 0) + e.points;
       results = {
@@ -666,13 +666,13 @@ export async function buildPublicState(roomId: string): Promise<PublicState> {
 async function buildFinal(room: RoomRow): Promise<FinalResults> {
   const q = sql();
   const rounds = await q<RoundRow[]>`
-    select * from rounds where room_id = ${room.id} and game_number = ${room.game_number} order by round_number`;
+    select * from snowball.rounds where room_id = ${room.id} and game_number = ${room.game_number} order by round_number`;
   const ids = rounds.map((r) => r.id);
   const subs = ids.length
-    ? await q<SubmissionRow[]>`select * from submissions where round_id = any(${ids}) and kind in ('target', 'guess')`
+    ? await q<SubmissionRow[]>`select * from snowball.submissions where round_id = any(${ids}) and kind in ('target', 'guess')`
     : [];
   const eventRows = await q<{ player_id: string; role: "crew" | "spy"; reason: string; points: number }[]>`
-    select player_id, role, reason, points from score_events where room_id = ${room.id} and game_number = ${room.game_number}`;
+    select player_id, role, reason, points from snowball.score_events where room_id = ${room.id} and game_number = ${room.game_number}`;
   // Only finished (scored) rounds count toward awards.
   const records: RoundRecord[] = rounds
     .filter((r) => r.scored)
@@ -688,7 +688,7 @@ async function buildFinal(room: RoomRow): Promise<FinalResults> {
     points: e.points,
   }));
   const kicked = new Set(
-    (await q<{ id: string }[]>`select id from players where room_id = ${room.id} and kicked`).map((r) => r.id),
+    (await q<{ id: string }[]>`select id from snowball.players where room_id = ${room.id} and kicked`).map((r) => r.id),
   );
   const awards = computeAwards(records, events)
     .map((a) => ({ ...a, playerIds: a.playerIds.filter((id) => !kicked.has(id)) }))
@@ -720,7 +720,7 @@ export async function buildMyState(room: RoomRow, player: PlayerRow): Promise<My
   };
   if (room.phase === "lobby" || room.phase === "game_over" || room.round_number < 1) return me;
   const [round] = await q<RoundRow[]>`
-    select * from rounds where room_id = ${room.id} and game_number = ${room.game_number} and round_number = ${room.round_number}`;
+    select * from snowball.rounds where room_id = ${room.id} and game_number = ${room.game_number} and round_number = ${room.round_number}`;
   if (!round) return me;
   if (!round.participant_ids.includes(player.id)) {
     me.role = "sitout";
@@ -730,7 +730,7 @@ export async function buildMyState(room: RoomRow, player: PlayerRow): Promise<My
   me.role = isSpy ? "spy" : "crew";
   me.category = round.category;
   me.password = isSpy ? null : round.password;
-  const subs = await q<SubmissionRow[]>`select * from submissions where round_id = ${round.id} and player_id = ${player.id}`;
+  const subs = await q<SubmissionRow[]>`select * from snowball.submissions where round_id = ${round.id} and player_id = ${player.id}`;
   for (const s of subs) {
     if (s.kind === "ack") me.acked = true;
     if (s.kind === "codeword") me.codeword = s.value;
@@ -739,7 +739,7 @@ export async function buildMyState(room: RoomRow, player: PlayerRow): Promise<My
   }
   if (room.phase === "round_results") {
     me.roundPoints = await q<{ reason: string; points: number }[]>`
-      select reason, points from score_events where round_id = ${round.id} and player_id = ${player.id}`;
+      select reason, points from snowball.score_events where round_id = ${round.id} and player_id = ${player.id}`;
     me.password = round.password;
   }
   return me;

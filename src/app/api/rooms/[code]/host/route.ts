@@ -74,7 +74,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
           return addBots(ctx, count, async (name) => {
             const o = randomOutfit();
             await ctx.tx`
-              insert into players (room_id, token_hash, name, name_key, hat_color, scarf_color, is_bot, active_from_round)
+              insert into snowball.players (room_id, token_hash, name, name_key, hat_color, scarf_color, is_bot, active_from_round)
               values (${ctx.room.id}, ${hashSecret(newToken())}, ${name}, ${name.toLowerCase()}, ${o.hat}, ${o.scarf}, true,
                 ${inProgress ? ctx.room.round_number + 1 : 1})`;
           });

@@ -14,10 +14,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ code: st
     const { code } = await params;
     const token = playerTokenFrom(req);
     if (!token) throw new GameError("Join the room first.", 401);
-    const [room] = await sql()<RoomRow[]>`select * from rooms where code = ${code.toUpperCase()}`;
+    const [room] = await sql()<RoomRow[]>`select * from snowball.rooms where code = ${code.toUpperCase()}`;
     if (!room) throw new GameError("Room not found. Check the code?", 404);
     const [player] = await sql()<PlayerRow[]>`
-      update players set last_seen = now() where room_id = ${room.id} and token_hash = ${hashSecret(token)}
+      update snowball.players set last_seen = now() where room_id = ${room.id} and token_hash = ${hashSecret(token)}
       returning *`;
     if (!player) throw new GameError("Join the room first.", 401);
     if (player.kicked) throw new GameError("The host removed you from this game.", 403);

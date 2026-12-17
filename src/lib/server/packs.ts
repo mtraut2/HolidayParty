@@ -12,17 +12,17 @@ type Q = Tx | ReturnType<typeof sql>;
 
 /** Seeds the word_packs table from src/data/word-packs.json the first time it is empty. */
 async function ensureSeeded(q: Q) {
-  const [{ n }] = await q<{ n: number }[]>`select count(*)::int as n from word_packs`;
+  const [{ n }] = await q<{ n: number }[]>`select count(*)::int as n from snowball.word_packs`;
   if (n > 0) return;
   await writePacks(q, DEFAULT_PACKS);
 }
 
 export async function writePacks(q: Q, packs: WordPack[]) {
   const ids = packs.map((p) => p.id);
-  await q`delete from word_packs where not (id = any(${ids}))`;
+  await q`delete from snowball.word_packs where not (id = any(${ids}))`;
   for (const [i, p] of packs.entries()) {
     await q`
-      insert into word_packs (id, name, category, words, sort_order, updated_at)
+      insert into snowball.word_packs (id, name, category, words, sort_order, updated_at)
       values (${p.id}, ${p.name}, ${p.category}, ${q.json(p.words as never)}, ${i}, now())
       on conflict (id) do update set name = excluded.name, category = excluded.category,
         words = excluded.words, sort_order = excluded.sort_order, updated_at = now()`;
@@ -31,7 +31,7 @@ export async function writePacks(q: Q, packs: WordPack[]) {
 
 export async function loadPacks(q: Q = sql()): Promise<WordPack[]> {
   await ensureSeeded(q);
-  const rows = await q<WordPack[]>`select id, name, category, words from word_packs order by sort_order, name`;
+  const rows = await q<WordPack[]>`select id, name, category, words from snowball.word_packs order by sort_order, name`;
   return rows.map((r) => ({ ...r, words: r.words ?? [] }));
 }
 

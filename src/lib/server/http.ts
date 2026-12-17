@@ -42,7 +42,7 @@ export function requireHost(ctx: Ctx, token: string | null) {
 export async function requirePlayer(ctx: Ctx, token: string | null): Promise<PlayerRow> {
   if (!token) throw new GameError("Join the room first.", 401);
   const [p] = await ctx.tx<PlayerRow[]>`
-    select * from players where room_id = ${ctx.room.id} and token_hash = ${hashSecret(token)}`;
+    select * from snowball.players where room_id = ${ctx.room.id} and token_hash = ${hashSecret(token)}`;
   if (!p) throw new GameError("Join the room first.", 401);
   if (p.kicked) throw new GameError("The host removed you from this game.", 403);
   return p;

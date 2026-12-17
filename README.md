@@ -29,7 +29,7 @@ You need: a free [Supabase](https://supabase.com) project, a free [Vercel](https
 
 ### 1. Create the Supabase project
 
-1. In Supabase, click **New project**. Pick a region close to where you'll play, and save the database password.
+1. In Supabase, click **New project** (pick a region close to where you'll play, and save the database password), or use a project you already have. All of the game's tables go in their own `snowball` schema, so they never touch the tables of anything else in that project.
 2. Create the tables. Either:
    - open **SQL Editor → New query**, paste in all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and click **Run**, or
    - set `DATABASE_URL` (step 2) and run `npm run db:migrate`.

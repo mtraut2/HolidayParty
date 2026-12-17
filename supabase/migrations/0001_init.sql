@@ -6,7 +6,10 @@
 -- the `anon` and `authenticated` roles. Only the Next.js server (connecting as
 -- the database owner through DATABASE_URL) can read or write them.
 
-create extension if not exists pgcrypto;
+-- Everything lives in its own "snowball" schema, so it can share a Supabase
+-- project with other apps without touching their tables.
+create schema if not exists snowball;
+set search_path to snowball, public;
 
 create table if not exists word_packs (
   id          text primary key,
@@ -115,7 +118,8 @@ declare r text;
 begin
   foreach r in array array['anon', 'authenticated'] loop
     if exists (select 1 from pg_roles where rolname = r) then
-      execute format('revoke all on word_packs, rooms, players, rounds, submissions, score_events from %I', r);
+      execute format('revoke all on all tables in schema snowball from %I', r);
+      execute format('revoke all on schema snowball from %I', r);
     end if;
   end loop;
 end $$;
