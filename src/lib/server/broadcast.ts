@@ -17,7 +17,13 @@ export async function broadcastState(state: PublicState): Promise<void> {
   try {
     const res = await fetch(`${url.replace(/\/$/, "")}/realtime/v1/api/broadcast`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${key}` },
+      // Legacy service_role keys are JWTs and also go in Authorization;
+      // newer sb_secret_ keys go in the apikey header only.
+      headers: {
+        "Content-Type": "application/json",
+        apikey: key,
+        ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
+      },
       body: JSON.stringify({
         messages: [{ topic: channelName(state.roomId), event: "state", payload: state, private: false }],
       }),
