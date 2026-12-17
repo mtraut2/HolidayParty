@@ -30,10 +30,9 @@ You need: a free [Supabase](https://supabase.com) project, a free [Vercel](https
 ### 1. Create the Supabase project
 
 1. In Supabase, click **New project** (pick a region close to where you'll play, and save the database password), or use a project you already have. All of the game's tables go in their own `snowball` schema, so they never touch the tables of anything else in that project.
-2. Create the tables. Either:
-   - open **SQL Editor → New query**, paste in all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and click **Run**, or
-   - set `DATABASE_URL` (step 2) and run `npm run db:migrate`.
-3. Check that Realtime allows public channels: **Project Settings → Realtime**, make sure "Allow public access" is **on** (it's on by default). The game only broadcasts public information; see [Security](#security).
+2. Create the tables: open **SQL Editor → New query**, paste in all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and click **Run**.
+3. Create the game's own database login: in a new query, paste [`supabase/migrations/0002_app_user.sql`](supabase/migrations/0002_app_user.sql) and click **Run**. The result shows a password for the `snowball_app` login, **once**. Copy it. This login can only use the game's tables, so you never need (or share) the project's main database password. That matters if another app uses the same project.
+4. Check that Realtime allows public channels: **Project Settings → Realtime**, make sure "Allow public access" is **on** (it's on by default). The game only broadcasts public information; see [Security](#security).
 
 ### 2. Environment variables
 
@@ -41,7 +40,7 @@ Copy `.env.example` to `.env.local` and fill it in:
 
 | Variable | Where to find it | Secret? |
 | --- | --- | --- |
-| `DATABASE_URL` | Supabase → **Connect** (top bar) → **Transaction pooler** connection string (port **6543**). Replace `[YOUR-PASSWORD]`. | 🔒 yes |
+| `DATABASE_URL` | Supabase → **Connect** (top bar) → **Transaction pooler** connection string (port **6543**). Change the user `postgres.<project-ref>` to `snowball_app.<project-ref>`, and replace `[YOUR-PASSWORD]` with the `snowball_app` password. | 🔒 yes |
 | `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → API → Project URL | public |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API → `anon` `public` key | public |
 | `SUPABASE_SERVICE_ROLE_KEY` | Project Settings → API → `service_role` key | 🔒 **server only** |
