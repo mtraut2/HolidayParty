@@ -13,6 +13,9 @@ function makeClient(): postgres.Sql {
   const client = postgres(url, {
     // Supabase's transaction pooler (port 6543) does not support prepared statements.
     prepare: false,
+    // Supavisor (transaction mode) can lose replies to pipelined queries, which
+    // hangs every request queued on that connection. One query per connection at a time.
+    max_pipeline: 1,
     max: local ? 10 : 5,
     // Short idle timeout + attachDatabasePool: idle connections are closed before
     // Vercel freezes the instance, so a thawed instance never reuses a dead socket.
@@ -40,7 +43,7 @@ export function poolStats() {
 export function resetSql() {
   const old = globalThis.__sfSql;
   globalThis.__sfSql = undefined;
-  old?.end({ timeout: 0 }).catch(() => {});
+  old?.end({ timeout: 2 }).catch(() => {});
 }
 
 const TRANSIENT = new Set([
