@@ -1,19 +1,38 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { hashSecret, safeEqual } from "./auth";
+import { isTransient, resetSql } from "./db";
 import { GameError, type Ctx, type PlayerRow } from "./engine";
 
 export function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+const REQUEST_DEADLINE_MS = 9000;
+
+class DeadlineError extends Error {}
+
 export async function handle(fn: () => Promise<Response>): Promise<Response> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await fn();
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new DeadlineError()), REQUEST_DEADLINE_MS);
+    });
+    return await Promise.race([fn(), deadline]);
   } catch (err) {
     if (err instanceof GameError) return json({ error: err.message }, err.status);
+    if (err instanceof DeadlineError) {
+      // Something (most likely a stale database connection) is stuck: start fresh.
+      console.error("Request deadline exceeded; resetting database connections.");
+      resetSql();
+      return json({ error: "The snow fort is busy. Try again." }, 503);
+    }
     console.error(err);
-    return json({ error: "Something went wrong. Try again." }, 500);
+    const code = (err as { code?: string } | null)?.code;
+    if (isTransient(err)) resetSql();
+    return json({ error: "Something went wrong. Try again.", ...(code ? { code } : {}) }, 500);
+  } finally {
+    clearTimeout(timer);
   }
 }
 

@@ -34,7 +34,7 @@ import {
   type Settings,
 } from "@/lib/game/types";
 import { broadcastState } from "./broadcast";
-import { sql, type Tx } from "./db";
+import { isTransient, resetSql, sql, type Tx } from "./db";
 import { loadPacks, summarize, type WordPack } from "./packs";
 
 // ---------------------------------------------------------------- rows
@@ -131,7 +131,8 @@ export async function withRoom<T>(
 ): Promise<{ value: T; state: PublicState | null; roomId: string }> {
   let roomId = "";
   let changed = false;
-  const result = await sql().begin(async (tx) => {
+  const attempt = () => sql().begin(async (tx) => {
+    changed = false;
     const [room] = await tx<RoomRow[]>`select * from snowball.rooms where code = ${code.toUpperCase()} for update`;
     if (!room) throw new GameError("Room not found. Check the code?", 404);
     roomId = room.id;
@@ -143,6 +144,16 @@ export async function withRoom<T>(
     }
     return out;
   });
+  let result: unknown;
+  try {
+    result = await attempt();
+  } catch (err) {
+    // The transaction rolled back, so running it again is safe.
+    if (!isTransient(err)) throw err;
+    if ((err as { code?: string }).code?.startsWith("40") !== true) resetSql();
+    await new Promise((r) => setTimeout(r, 50 + Math.random() * 150));
+    result = await attempt();
+  }
   let state: PublicState | null = null;
   if (changed) {
     state = await buildPublicState(roomId);

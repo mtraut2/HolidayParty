@@ -7,15 +7,34 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init: RequestInit & { headers?: Record<string, string> } = {}): Promise<T> {
-  const res = await fetch(path, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
-    cache: "no-store",
-  });
+const TIMEOUT_MS = 12000;
+
+async function once<T>(path: string, init: RequestInit & { headers?: Record<string, string> }): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    throw new ApiError("Connection hiccup. Try again.", 0);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(data.error ?? `Request failed (${res.status})`, res.status);
   return data as T;
+}
+
+/** One quiet retry for network failures and "server busy" answers. */
+async function call<T>(path: string, init: RequestInit & { headers?: Record<string, string> } = {}): Promise<T> {
+  try {
+    return await once<T>(path, init);
+  } catch (err) {
+    if (!(err instanceof ApiError) || (err.status !== 0 && err.status < 500)) throw err;
+    await new Promise((r) => setTimeout(r, 300 + Math.random() * 700));
+    return once<T>(path, init);
+  }
 }
 
 const room = (code: string) => `/api/rooms/${encodeURIComponent(code.toUpperCase())}`;
