@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { MIN_PLAYERS } from "@/lib/game/rules";
 import type { PublicState } from "@/lib/game/types";
 import type { HostActions } from "./HostApp";
 import { PlayersDrawer } from "./PlayersDrawer";
@@ -24,7 +23,7 @@ export function Toolbar({ state, actions, canStart }: { state: PublicState; acti
     <nav className="z-40 flex items-center justify-center gap-2 bg-white/70 px-4 py-2 backdrop-blur" aria-label="Host controls">
       {state.phase === "lobby" && (
         <button className="btn btn-primary px-8 text-xl" disabled={busy || !canStart} onClick={() => run("start")}>
-          {canStart ? "Start game ❄️" : `Need ${Math.max(1, MIN_PLAYERS - state.players.length)} more to start`}
+          Start game ❄️
         </button>
       )}
       {state.phase === "game_over" && (
