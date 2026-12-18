@@ -561,9 +561,12 @@ const AFTER_SPLAT: Phase[] = ["splat", "last_throw", "round_results"];
 /** The state everyone may see. Contains NO roles and NO Password before the reveal. */
 export async function buildPublicState(roomId: string): Promise<PublicState> {
   const q = sql();
+  mark("s.start");
   const [room] = await q<RoomRow[]>`select * from snowball.rooms where id = ${roomId}`;
+  mark("s.room");
   if (!room) throw new GameError("Room not found.", 404);
   const players = await roomPlayers(q, room.id);
+  mark("s.players");
   const ranks = rankPlayers(players);
   const now = Date.now();
 
@@ -572,7 +575,9 @@ export async function buildPublicState(roomId: string): Promise<PublicState> {
   if (room.round_number > 0 && room.phase !== "lobby") {
     [round] = await q<RoundRow[]>`
       select * from snowball.rounds where room_id = ${room.id} and game_number = ${room.game_number} and round_number = ${room.round_number}`;
+    mark("s.round");
     if (round) subs = await q<SubmissionRow[]>`select * from snowball.submissions where round_id = ${round.id}`;
+    mark("s.subs");
   }
 
   const participants = new Set(round?.participant_ids ?? []);

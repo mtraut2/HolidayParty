@@ -16,7 +16,8 @@ class DeadlineError extends Error {}
 export async function handle(fn: () => Promise<Response>): Promise<Response> {
   const { marks, result } = runTimed(() => handleInner(fn));
   const res = await result;
-  res.headers.set("Server-Timing", serverTiming(marks));
+  const st = poolStats();
+  res.headers.set("Server-Timing", serverTiming(marks) + (st ? `, pool;desc="${st.connections}c ${st.opening}o ${st.idle}i ${st.leased}l ${st.waiting}w"` : ""));
   return res;
 }
 
