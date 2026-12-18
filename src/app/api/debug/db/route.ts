@@ -16,8 +16,9 @@ export async function GET(req: Request) {
     const timings: number[] = [];
     for (let i = 0; i < 5; i++) {
       const s = Date.now();
-      if (mode === "tx") {
+      if (mode === "tx" || mode === "lock") {
         await sql().begin(async (tx) => {
+          if (mode === "lock") await tx`select pg_advisory_xact_lock(424242)`;
           await tx`select 1`;
           await tx`select 2`;
         });
