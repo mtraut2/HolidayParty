@@ -399,6 +399,7 @@ function LastThrow({ state, me, code, token, refresh }: ViewProps) {
         What's the Password? Category: <span className="font-bold">{state.round?.category}</span>
       </p>
       <input className="field text-center text-2xl" value={value} onChange={(e) => setValue(e.target.value.slice(0, 40))} autoFocus autoComplete="off" />
+      <p className="text-center text-sm text-ink/70">It could be one word or a few. Capitals and spaces don't matter.</p>
       {error && <p className="text-center font-semibold text-berry">{error}</p>}
       <button className="btn btn-primary text-xl" disabled={busy || !value.trim()}>
         Throw my guess

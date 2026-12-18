@@ -488,6 +488,562 @@
       ]
     },
     {
+      "id": "christmas-traditions",
+      "name": "Christmas Traditions",
+      "category": "Christmas Traditions",
+      "words": [
+        {
+          "word": "Christmas Tree",
+          "alternates": [
+            "xmas tree",
+            "tree"
+          ]
+        },
+        {
+          "word": "Stocking",
+          "alternates": [
+            "stockings"
+          ]
+        },
+        {
+          "word": "Advent Calendar",
+          "alternates": [
+            "advent"
+          ]
+        },
+        {
+          "word": "Mistletoe"
+        },
+        {
+          "word": "Wreath",
+          "alternates": [
+            "wreaths"
+          ]
+        },
+        {
+          "word": "Tinsel"
+        },
+        {
+          "word": "Ornament",
+          "alternates": [
+            "ornaments",
+            "bauble",
+            "baubles"
+          ]
+        },
+        {
+          "word": "Candy Cane",
+          "alternates": [
+            "candy canes"
+          ]
+        },
+        {
+          "word": "Caroling",
+          "alternates": [
+            "carolling",
+            "carols",
+            "christmas carols"
+          ]
+        },
+        {
+          "word": "Ugly Sweater",
+          "alternates": [
+            "ugly christmas sweater",
+            "christmas jumper",
+            "ugly jumper"
+          ]
+        },
+        {
+          "word": "Secret Santa"
+        },
+        {
+          "word": "Christmas Lights",
+          "alternates": [
+            "fairy lights",
+            "string lights"
+          ]
+        },
+        {
+          "word": "Nativity Scene",
+          "alternates": [
+            "nativity",
+            "manger"
+          ]
+        },
+        {
+          "word": "Yule Log"
+        },
+        {
+          "word": "Wrapping Paper",
+          "alternates": [
+            "gift wrap"
+          ]
+        },
+        {
+          "word": "Christmas Card",
+          "alternates": [
+            "christmas cards",
+            "holiday card"
+          ]
+        },
+        {
+          "word": "Poinsettia",
+          "alternates": [
+            "poinsettias"
+          ]
+        },
+        {
+          "word": "Holly"
+        },
+        {
+          "word": "Christmas Eve"
+        },
+        {
+          "word": "White Elephant",
+          "alternates": [
+            "yankee swap"
+          ]
+        },
+        {
+          "word": "Garland",
+          "alternates": [
+            "garlands"
+          ]
+        },
+        {
+          "word": "Tree Topper",
+          "alternates": [
+            "christmas star"
+          ]
+        },
+        {
+          "word": "Snow Globe",
+          "alternates": [
+            "snowglobe"
+          ]
+        },
+        {
+          "word": "Sleigh Bells",
+          "alternates": [
+            "jingle bell"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "north-pole",
+      "name": "The North Pole",
+      "category": "The North Pole",
+      "words": [
+        {
+          "word": "Santa Claus",
+          "alternates": [
+            "santa",
+            "father christmas",
+            "saint nick",
+            "st nick",
+            "kris kringle"
+          ]
+        },
+        {
+          "word": "Mrs. Claus",
+          "alternates": [
+            "mrs claus",
+            "mrs santa"
+          ]
+        },
+        {
+          "word": "Elves",
+          "alternates": [
+            "elf"
+          ]
+        },
+        {
+          "word": "Reindeer"
+        },
+        {
+          "word": "Rudolph"
+        },
+        {
+          "word": "Sleigh",
+          "alternates": [
+            "santas sleigh"
+          ]
+        },
+        {
+          "word": "Workshop",
+          "alternates": [
+            "santas workshop",
+            "toy workshop"
+          ]
+        },
+        {
+          "word": "Naughty List",
+          "alternates": [
+            "naughty or nice"
+          ]
+        },
+        {
+          "word": "Chimney"
+        },
+        {
+          "word": "Milk and Cookies",
+          "alternates": [
+            "cookies and milk",
+            "milk n cookies"
+          ]
+        },
+        {
+          "word": "Present",
+          "alternates": [
+            "presents",
+            "gift",
+            "gifts"
+          ]
+        },
+        {
+          "word": "Toy Soldier",
+          "alternates": [
+            "toy soldiers"
+          ]
+        },
+        {
+          "word": "Nutcracker",
+          "alternates": [
+            "nut cracker"
+          ]
+        },
+        {
+          "word": "Teddy Bear",
+          "alternates": [
+            "teddy"
+          ]
+        },
+        {
+          "word": "Jack-in-the-Box",
+          "alternates": [
+            "jack in the box"
+          ]
+        },
+        {
+          "word": "Rocking Horse"
+        },
+        {
+          "word": "Letter to Santa",
+          "alternates": [
+            "santa letter",
+            "wish list"
+          ]
+        },
+        {
+          "word": "Elf on the Shelf"
+        },
+        {
+          "word": "Toy Sack",
+          "alternates": [
+            "santas sack",
+            "sack of toys"
+          ]
+        },
+        {
+          "word": "Lump of Coal",
+          "alternates": [
+            "coal"
+          ]
+        },
+        {
+          "word": "Grinch",
+          "alternates": [
+            "the grinch"
+          ]
+        },
+        {
+          "word": "Train Set",
+          "alternates": [
+            "toy train"
+          ]
+        },
+        {
+          "word": "Stocking Stuffer",
+          "alternates": [
+            "stocking stuffers",
+            "stocking filler"
+          ]
+        },
+        {
+          "word": "North Star"
+        }
+      ]
+    },
+    {
+      "id": "christmas-feast",
+      "name": "Christmas Feast",
+      "category": "Christmas Food",
+      "words": [
+        {
+          "word": "Roast Turkey",
+          "alternates": [
+            "turkey"
+          ]
+        },
+        {
+          "word": "Glazed Ham",
+          "alternates": [
+            "ham",
+            "christmas ham"
+          ]
+        },
+        {
+          "word": "Christmas Pudding",
+          "alternates": [
+            "figgy pudding",
+            "plum pudding"
+          ]
+        },
+        {
+          "word": "Fruitcake",
+          "alternates": [
+            "fruit cake"
+          ]
+        },
+        {
+          "word": "Eggnog",
+          "alternates": [
+            "egg nog"
+          ]
+        },
+        {
+          "word": "Mince Pie",
+          "alternates": [
+            "mince pies"
+          ]
+        },
+        {
+          "word": "Sugar Cookies",
+          "alternates": [
+            "sugar cookie"
+          ]
+        },
+        {
+          "word": "Stuffing",
+          "alternates": [
+            "dressing"
+          ]
+        },
+        {
+          "word": "Cranberry Sauce",
+          "alternates": [
+            "cranberries"
+          ]
+        },
+        {
+          "word": "Mashed Potatoes",
+          "alternates": [
+            "mashed potato",
+            "mash"
+          ]
+        },
+        {
+          "word": "Gravy"
+        },
+        {
+          "word": "Candied Yams",
+          "alternates": [
+            "yams",
+            "sweet potatoes"
+          ]
+        },
+        {
+          "word": "Prime Rib",
+          "alternates": [
+            "roast beef"
+          ]
+        },
+        {
+          "word": "Pigs in a Blanket",
+          "alternates": [
+            "pigs in blankets"
+          ]
+        },
+        {
+          "word": "Mulled Wine",
+          "alternates": [
+            "gluhwein",
+            "glühwein"
+          ]
+        },
+        {
+          "word": "Deviled Eggs",
+          "alternates": [
+            "devilled eggs"
+          ]
+        },
+        {
+          "word": "Panettone"
+        },
+        {
+          "word": "Stollen"
+        },
+        {
+          "word": "Fudge"
+        },
+        {
+          "word": "Pecan Pie"
+        },
+        {
+          "word": "Brussels Sprouts",
+          "alternates": [
+            "brussel sprouts",
+            "sprouts"
+          ]
+        },
+        {
+          "word": "Dinner Rolls",
+          "alternates": [
+            "dinner roll",
+            "rolls"
+          ]
+        },
+        {
+          "word": "Gingerbread House",
+          "alternates": [
+            "gingerbread houses"
+          ]
+        },
+        {
+          "word": "Snickerdoodles",
+          "alternates": [
+            "snickerdoodle"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "christmas-songs-movies",
+      "name": "Christmas Songs & Movies",
+      "category": "Christmas Songs & Movies",
+      "words": [
+        {
+          "word": "Jingle Bells"
+        },
+        {
+          "word": "Silent Night"
+        },
+        {
+          "word": "Deck the Halls"
+        },
+        {
+          "word": "Frosty the Snowman",
+          "alternates": [
+            "frosty"
+          ]
+        },
+        {
+          "word": "Feliz Navidad"
+        },
+        {
+          "word": "Joy to the World"
+        },
+        {
+          "word": "O Holy Night",
+          "alternates": [
+            "oh holy night"
+          ]
+        },
+        {
+          "word": "Little Drummer Boy",
+          "alternates": [
+            "the little drummer boy"
+          ]
+        },
+        {
+          "word": "Let It Snow"
+        },
+        {
+          "word": "White Christmas"
+        },
+        {
+          "word": "Twelve Days of Christmas",
+          "alternates": [
+            "12 days of christmas",
+            "the twelve days of christmas"
+          ]
+        },
+        {
+          "word": "Silver Bells"
+        },
+        {
+          "word": "Jingle Bell Rock"
+        },
+        {
+          "word": "Rockin' Around the Christmas Tree",
+          "alternates": [
+            "rocking around the christmas tree"
+          ]
+        },
+        {
+          "word": "All I Want for Christmas Is You",
+          "alternates": [
+            "all i want for christmas"
+          ]
+        },
+        {
+          "word": "Home Alone"
+        },
+        {
+          "word": "A Christmas Story",
+          "alternates": [
+            "christmas story"
+          ]
+        },
+        {
+          "word": "The Polar Express",
+          "alternates": [
+            "polar express"
+          ]
+        },
+        {
+          "word": "It's a Wonderful Life",
+          "alternates": [
+            "its a wonderful life",
+            "wonderful life"
+          ]
+        },
+        {
+          "word": "Miracle on 34th Street",
+          "alternates": [
+            "miracle on 34th st",
+            "miracle on thirty fourth street"
+          ]
+        },
+        {
+          "word": "The Santa Clause",
+          "alternates": [
+            "santa clause"
+          ]
+        },
+        {
+          "word": "Christmas Vacation",
+          "alternates": [
+            "national lampoons christmas vacation"
+          ]
+        },
+        {
+          "word": "A Christmas Carol",
+          "alternates": [
+            "christmas carol",
+            "scrooge"
+          ]
+        },
+        {
+          "word": "A Charlie Brown Christmas",
+          "alternates": [
+            "charlie brown christmas"
+          ]
+        }
+      ]
+    },
+    {
       "id": "team-pack",
       "name": "Team Pack",
       "category": "Our Team",

@@ -96,6 +96,19 @@ describe("Code Word checks", () => {
     expect(revealsPassword("warm", "Hot Cocoa")).toBe(false);
     expect(revealsPassword("cold", "Icicle")).toBe(false);
   });
+
+  it("ignores filler words and category words in multi-word Passwords", () => {
+    expect(revealsPassword("the", "Joy to the World")).toBe(false);
+    expect(revealsPassword("to", "Joy to the World")).toBe(false);
+    expect(revealsPassword("joy", "Joy to the World")).toBe(true);
+    expect(revealsPassword("world", "Joy to the World")).toBe(true);
+    const cat = "Christmas Songs & Movies";
+    expect(revealsPassword("Christmas", "White Christmas", [], cat)).toBe(false);
+    expect(revealsPassword("white", "White Christmas", [], cat)).toBe(true);
+    expect(revealsPassword("whitechristmas", "White Christmas", [], cat)).toBe(true);
+    // Without that category, "Christmas" still gives "White Christmas" away.
+    expect(revealsPassword("Christmas", "White Christmas")).toBe(true);
+  });
 });
 
 describe("guess matching", () => {

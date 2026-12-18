@@ -59,20 +59,28 @@ export function checkCodewordFormat(raw: string): CodewordFormatResult {
   return { ok: true, value };
 }
 
+/** Little words that never count as giving a multi-word Password away ("the" in "Joy to the World"). */
+const FILLER_WORDS = new Set(["a", "an", "the", "of", "on", "in", "to", "is", "it", "its", "and", "n", "for", "at", "by", "with", "i", "you", "my", "all"]);
+
 /**
  * Does this Code Word give the Password away?
  * - it contains the Password or an alternate ("gingerbreadman"),
  * - it is a 4+ letter piece of the Password ("ginger", "bread"), or
  * - it equals any word of a multi-word Password ("cocoa" for "Hot Cocoa").
+ * Filler words ("the") and words from the category name ("Christmas" in the
+ * "Christmas Songs & Movies" category) only count as an exact match.
  */
-export function revealsPassword(hint: string, password: string, alternates: readonly string[] = []): boolean {
+export function revealsPassword(hint: string, password: string, alternates: readonly string[] = [], category = ""): boolean {
   const h = normalize(hint);
   if (!h) return false;
+  const categoryWords = new Set(category.split(/[\s\-_&/]+/).map(normalize).filter(Boolean));
+  const looseAllowed = FILLER_WORDS.has(h) || categoryWords.has(h);
   const forms = [password, ...alternates];
   for (const [i, form] of forms.entries()) {
     const f = normalize(form);
     if (!f) continue;
     if (h === f) return true;
+    if (looseAllowed) continue;
     // Short alternates ("ski", "pjs") only count as an exact match, so that
     // innocent words like "skin" are not flagged.
     if ((i === 0 || f.length >= 4) && h.includes(f)) return true;

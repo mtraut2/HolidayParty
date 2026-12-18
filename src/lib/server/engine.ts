@@ -385,7 +385,7 @@ export async function submitAction(
     // Never blocked or hidden: either would tell everyone (and the player) that
     // the word was the Password. It's shown as typed, and a Fort Crew player
     // who gave the Password away quietly gets a penalty at the round results.
-    flagged = revealsPassword(value, round.password, round.alternates);
+    flagged = revealsPassword(value, round.password, round.alternates, round.category);
     // Heads-up for Fort Crew only. A Spy's hint is never checked, so Spies get
     // the same response whatever they type and can't use this to probe.
     if (flagged && !isSpy && !force)

@@ -10,11 +10,24 @@ export const DEFAULT_PACKS = (defaults as { packs: WordPack[] }).packs;
 
 type Q = Tx | ReturnType<typeof sql>;
 
-/** Seeds the word_packs table from src/data/word-packs.json the first time it is empty. */
+/**
+ * Seeds the word_packs table from src/data/word-packs.json the first time it is empty,
+ * and adds built-in packs that were introduced later (by id). Existing packs, including
+ * edits made on the admin page, are never overwritten.
+ */
 async function ensureSeeded(q: Q) {
-  const [{ n }] = await q<{ n: number }[]>`select count(*)::int as n from snowball.word_packs`;
-  if (n > 0) return;
-  await writePacks(q, DEFAULT_PACKS);
+  const rows = await q<{ id: string; sort_order: number }[]>`select id, sort_order from snowball.word_packs`;
+  if (rows.length === 0) return writePacks(q, DEFAULT_PACKS);
+  const have = new Set(rows.map((r) => r.id));
+  let next = Math.max(...rows.map((r) => r.sort_order)) + 1; // new packs go at the end of the list
+  for (const p of DEFAULT_PACKS) {
+    if (have.has(p.id)) continue;
+    const i = next++;
+    await q`
+      insert into snowball.word_packs (id, name, category, words, sort_order, updated_at)
+      values (${p.id}, ${p.name}, ${p.category}, ${q.json(p.words as never)}, ${i}, now())
+      on conflict (id) do nothing`;
+  }
 }
 
 export async function writePacks(q: Q, packs: WordPack[]) {
