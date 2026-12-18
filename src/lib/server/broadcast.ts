@@ -1,5 +1,6 @@
 import "server-only";
 import type { PublicState } from "@/lib/game/types";
+import { mark } from "./timing";
 
 export function channelName(roomId: string): string {
   return `snowball-${roomId}`;
@@ -13,7 +14,7 @@ export function channelName(roomId: string): string {
 export async function broadcastState(state: PublicState): Promise<void> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return;
+  if (!url || !key) return mark("rt-off");
   try {
     const res = await fetch(`${url.replace(/\/$/, "")}/realtime/v1/api/broadcast`, {
       method: "POST",
@@ -29,8 +30,11 @@ export async function broadcastState(state: PublicState): Promise<void> {
       }),
       signal: AbortSignal.timeout(3000),
     });
+    // Status code only (no payload) in Server-Timing, so the broadcast can be checked from outside.
+    mark(`rt-${res.status}`);
     if (!res.ok) console.warn("Realtime broadcast failed", res.status, await res.text().catch(() => ""));
   } catch (err) {
+    mark("rt-error");
     console.warn("Realtime broadcast error", err);
   }
 }
