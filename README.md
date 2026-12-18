@@ -9,15 +9,15 @@ The team is holed up in a snow fort, but a few **Spies** from the rival fort hav
 | Phase | Time | What happens |
 | --- | --- | --- |
 | The Password | 10s | Phones privately show the Password, or "You're a Spy 🕵️". Tap **Got it**. |
-| Code Words | 40s | Everyone types a one-word hint. No answer = 🤐. |
-| Reveal | host | All Code Words appear as speech bubbles. Host presses **Start discussion**. |
+| Code Words | 40s | Everyone types a hint of exactly **one word** (the Password itself can be several words, like "Mac and Cheese"). No answer = 🤐 and −100. |
+| Reveal | 6s | All Code Words appear as speech bubbles, then Discussion starts by itself (the host can skip ahead). |
 | Discussion | 75s | Talk it out. |
-| Load Your Snowball | 30s | Everyone picks one target. |
+| Load Your Snowball | 30s | Everyone picks one target. The big screen draws live arcs showing who is aiming at whom. |
 | Splat! | auto | The N most-targeted players get hit (N = number of Spies; ties all get hit). |
 | The Last Throw | 20s | Every Spy guesses the Password. |
 | Round Results | host | The Password, the guesses, points and the leaderboard. Host presses **Next round**. |
 
-**Scoring:** Fort Crew +100 for targeting a Spy · Spies +300 for not getting hit, +200 for guessing the Password · Fort Crew −100 (once per round) if their Code Word gives the Password away. Anyone can type any one-word Code Word: nothing is blocked or hidden, since either would reveal who knows the Password. Rule breakers just lose points at the round results. Profanity is the only thing rejected, with a "naughty list" message.
+**Scoring:** Fort Crew +100 for targeting a Spy · Spies +300 for not getting hit, +200 for guessing the Password · Fort Crew −100 (once per round) if their Code Word gives the Password away · Everyone (Spy or not) −100 for not sending a Code Word. Anyone can type any one-word Code Word: nothing is blocked or hidden, since either would reveal who knows the Password. Rule breakers just lose points at the round results. Profanity is the only thing rejected, with a "naughty list" message.
 
 There is one Spy per 5 players (minimum 1), and a new Password and new Spies every round. Players who join mid-game sit out until the next round.
 
@@ -132,7 +132,7 @@ supabase/migrations/      SQL schema
 
 - Every table has row-level security turned on with **no policies**, and all privileges are revoked from `anon` and `authenticated`. Browsers can't read any table directly, even with the anon key.
 - Only the server touches the database (through `DATABASE_URL`). The service-role key is used only on the server, to send Realtime broadcasts.
-- Realtime broadcasts and `GET /state` carry only public information: the Code Words after the reveal, snowball counts during targeting, and who targeted whom and who the Spies were only from the Splat! on. The Password is public only at Round Results.
+- Realtime broadcasts and `GET /state` carry only public information: the Code Words after the reveal, snowball counts and who is aiming at whom during targeting (votes carry no role information), and who the Spies were only from the Splat! on. The Password is public only at Round Results.
 - A player's role and Password come only from `GET /me`, which checks that player's own token. Tokens and the host PIN are stored hashed. Wrong PIN attempts are capped at 10 per room.
 - Display names, Code Words and Last Throw guesses go through a profanity filter ([obscenity](https://github.com/jo3-l/obscenity)). The host can also remove any Code Word.
 

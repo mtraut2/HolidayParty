@@ -254,7 +254,7 @@ export async function advance(ctx: Ctx) {
     case "secret":
       return setPhase(ctx, "codewords", PHASE_DURATIONS.codewords!);
     case "codewords":
-      return setPhase(ctx, "reveal", null);
+      return setPhase(ctx, "reveal", PHASE_DURATIONS.reveal!);
     case "reveal":
       return setPhase(ctx, "discussion", PHASE_DURATIONS.discussion!);
     case "discussion":
@@ -657,6 +657,7 @@ export async function buildPublicState(roomId: string): Promise<PublicState> {
       codewords,
       thrownIds: targets.map((s) => s.player_id),
       targetCounts,
+      aims: AFTER_TARGETING.includes(phase) ? Object.fromEntries(targets.map((t) => [t.player_id, t.value])) : null,
       splat,
       spyIds: AFTER_SPLAT.includes(phase) ? round.spy_ids : null,
       guessedIds: guesses.map((s) => s.player_id),

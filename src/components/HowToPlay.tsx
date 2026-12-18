@@ -91,7 +91,7 @@ const SLIDES: Slide[] = [
           </div>
         </div>
         <Big>Your phone secretly tells you your role. About <b>1 in 5</b> players is a Spy.</Big>
-        <Big>Spies only see the <b>category</b>. 🤫 Keep your screen to yourself!</Big>
+        <Big>The Password can be a few words, like <b>Mac and Cheese</b>. Spies only see the <b>category</b>. 🤫 Keep your screen to yourself!</Big>
       </div>
     ),
   },
@@ -106,7 +106,7 @@ const SLIDES: Slide[] = [
           <Guy id="t-c" hat="#7209b7" scarf="#2ec4b6" mood="spy" label={<Bubble>Cold</Bubble>} />
           <Guy id="t-d" hat="#4361ee" scarf="#ff477e" label={<Bubble>Rosebud</Bubble>} />
         </div>
-        <Big>Everyone types <b>one word</b> as a hint. No hint costs <b>{POINTS.noCodeword}</b>, Spies included!</Big>
+        <Big>Everyone types a hint that's just <b>ONE word</b>, even when the Password is longer. No hint costs <b>{POINTS.noCodeword}</b>, Spies included!</Big>
         <div className="grid max-w-4xl gap-3 text-left md:grid-cols-2">
           <div className="snow-card p-4">
             <p className="text-lg font-bold md:text-xl">🏰 Fort Crew</p>
@@ -131,7 +131,7 @@ const SLIDES: Slide[] = [
           <Guy id="t-c" hat="#7209b7" scarf="#2ec4b6" mood="worried" label={<Bubble color="bg-sun">Cold 🤔</Bubble>} />
           <Guy id="t-d" hat="#4361ee" scarf="#ff477e" label={<Bubble>Rosebud</Bubble>} />
         </div>
-        <Big>All the Code Words appear on the big screen.</Big>
+        <Big>All the Code Words appear on the big screen, then the Discussion timer starts.</Big>
         <Big>🗣️ Talk it out! Whose hint seems vague? Who's bluffing? Defend your own word.</Big>
       </div>
     ),
@@ -152,7 +152,7 @@ const SLIDES: Slide[] = [
         </Phone>
         <div className="flex max-w-xl flex-col gap-4 text-left">
           <Big>❄️ On your phone, pick <b>one</b> player to throw your snowball at.</Big>
-          <Big>The players who get the most snowballs are <b>splatted</b>, one for each Spy in the game.</Big>
+          <Big>🎯 Everyone can see who's aiming at whom! The players with the most snowballs are <b>splatted</b>, one for each Spy in the game.</Big>
         </div>
       </div>
     ),
@@ -199,9 +199,9 @@ const SLIDES: Slide[] = [
     body: (
       <div className="flex max-w-3xl flex-col gap-4 text-left">
         <Big>🤫 Keep your phone hidden. Your role is secret!</Big>
-        <Big>☝️ Code Words are a single word: no spaces. Always send one, or lose {-POINTS.noCodeword} points!</Big>
+        <Big>☝️ Code Words are always ONE word, no spaces (even if the Password is "Mac and Cheese"). Always send one, or lose {-POINTS.noCodeword} points!</Big>
         <Big>🎅 Keep it clean, or you'll land on the naughty list.</Big>
-        <Big>📱 Lost connection? Just reopen the page. You'll pop right back in.</Big>
+        <Big>📱 Lost connection? Scan the QR code on the big screen. You'll pop right back in.</Big>
         <Big>⏱️ Watch the timer on the big screen. Snow falls faster when time is running out!</Big>
       </div>
     ),

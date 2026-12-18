@@ -40,13 +40,16 @@ export function FortScene({
   children,
   popIn = false,
   reserveTop = 150,
+  aims,
 }: {
   players: PublicPlayer[];
   slot?: (p: PublicPlayer) => Slot;
   children?: ReactNode;
   popIn?: boolean;
   reserveTop?: number; // room for the banner
+  aims?: Record<string, string> | null; // thrower id -> target id: drawn as arcs
 }) {
+  const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
@@ -60,7 +63,7 @@ export function FortScene({
   const labelSize = Math.max(14, size / 6.5);
 
   return (
-    <div className="relative flex h-full w-full flex-col">
+    <div ref={root} className="relative flex h-full w-full flex-col">
       <FortBackdrop />
       <div ref={box} className="relative z-10 min-h-0 flex-1 px-5 pb-[6.5vh]">
         <div
@@ -82,7 +85,7 @@ export function FortScene({
                 <div className="flex w-full items-end justify-center" style={{ height: ABOVE_H }}>
                   {s.above}
                 </div>
-                <div className={`relative ${s.className ?? ""}`} style={s.delayMs ? { animationDelay: `${s.delayMs}ms` } : undefined}>
+                <div data-pid={p.id} className={`relative ${s.className ?? ""}`} style={s.delayMs ? { animationDelay: `${s.delayMs}ms` } : undefined}>
                   <Character id={p.id} hat={p.hat} scarf={p.scarf} size={size} mood={s.mood} />
                   {s.below && <div className="absolute -right-3 bottom-1 z-10 flex w-[55%] justify-center">{s.below}</div>}
                   {s.overlay}
@@ -102,9 +105,76 @@ export function FortScene({
           })}
         </div>
       </div>
+      {aims && <AimArcs root={root} aims={aims} players={players} size={size} dims={dims} />}
       <FortWall />
       {children}
     </div>
+  );
+}
+
+type Arc = { id: string; d: string; color: string; end: { x: number; y: number } };
+
+/** Curved arcs from each thrower to their target, in the thrower's hat color. */
+function AimArcs({
+  root,
+  aims,
+  players,
+  size,
+  dims,
+}: {
+  root: React.RefObject<HTMLDivElement | null>;
+  aims: Record<string, string>;
+  players: PublicPlayer[];
+  size: number;
+  dims: { w: number; h: number };
+}) {
+  const [arcs, setArcs] = useState<Arc[]>([]);
+  const key = JSON.stringify(aims);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const measure = () => {
+      const base = el.getBoundingClientRect();
+      const at = (id: string) => {
+        const node = el.querySelector<HTMLElement>(`[data-pid="${id}"]`);
+        if (!node) return null;
+        const r = node.getBoundingClientRect();
+        return { x: r.left - base.left + r.width / 2, top: r.top - base.top, h: r.height };
+      };
+      const colors = new Map(players.map((p) => [p.id, p.hat]));
+      const next: Arc[] = [];
+      for (const [from, to] of Object.entries(aims)) {
+        const a = at(from);
+        const b = at(to);
+        if (!a || !b) continue;
+        const x1 = a.x;
+        const y1 = a.top + a.h * 0.12;
+        const x2 = b.x;
+        const y2 = b.top + b.h * 0.12;
+        const lift = Math.min(220, Math.hypot(x2 - x1, y2 - y1) * 0.35 + 40);
+        const cx = (x1 + x2) / 2;
+        const cy = Math.min(y1, y2) - lift;
+        next.push({ id: from, d: `M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}`, color: colors.get(from) ?? "#17324d", end: { x: x2, y: y2 } });
+      }
+      setArcs(next);
+    };
+    measure();
+    // Characters may still be animating into place: measure again shortly.
+    const t = setTimeout(measure, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, size, dims.w, dims.h, players.length]);
+
+  return (
+    <svg aria-hidden className="pointer-events-none absolute inset-0 z-[15] h-full w-full overflow-visible">
+      {arcs.map((a) => (
+        <g key={a.id} className="anim-fade-up">
+          <path d={a.d} fill="none" stroke="#ffffff" strokeWidth={9} strokeLinecap="round" opacity={0.85} />
+          <path d={a.d} fill="none" stroke={a.color} strokeWidth={5} strokeLinecap="round" strokeDasharray="2 12" className="aim-dash" />
+          <circle cx={a.end.x} cy={a.end.y} r={9} fill="#ffffff" stroke={a.color} strokeWidth={3} />
+        </g>
+      ))}
+    </svg>
   );
 }
 

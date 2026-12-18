@@ -237,8 +237,9 @@ function CodewordInput({ me, code, token, refresh }: ViewProps) {
         }}
       >
         <label className="text-center text-xl font-bold" htmlFor="codeword">
-          Type a one-word hint
+          Type a ONE-word hint
         </label>
+        <p className="-mt-2 text-center text-sm font-semibold">Just one word, even if the Password is more than one.</p>
         <p className="text-center text-sm text-ink/70">
           {me.role === "spy"
             ? "Guess something that fits the category without giving yourself away."

@@ -143,6 +143,7 @@ async function main() {
   const silent = crewIds[crewIds.length - 1];
   s = (await host("next", { phaseSeq: s.phaseSeq })).data;
   assert.equal(s.phase, "reveal");
+  assert.ok(s.phaseEndsAt - s.serverNow > 3_000 && s.phaseEndsAt - s.serverNow <= 6_000, "reveal moves on to Discussion by itself");
   assert.equal(s.round.codewords[silent], "🤐");
   assert.equal(s.round.codewords[ruleBreaker], password.replace(/\s+/g, ""));
   assert.equal(s.round.codewords[spyId], password.replace(/\s+/g, ""));
@@ -183,7 +184,9 @@ async function main() {
   s = (await req(`${R}/state`)).data;
   assert.equal(s.round.thrownIds.length, crewIds.length);
   assert.equal(s.round.spyIds, null);
-  ok("targeting shows counts but not who threw at whom");
+  assert.equal(Object.keys(s.round.aims).length, crewIds.length);
+  assert.equal(s.round.aims[crewIds[1]], crewIds[0]);
+  ok("targeting shows live aims and counts, but not the Spies");
   await act(spyId, "target", crewIds[0]);
   s = (await req(`${R}/state`)).data;
   assert.equal(s.phase, "splat");

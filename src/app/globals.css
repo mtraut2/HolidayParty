@@ -223,3 +223,20 @@ body {
   100% { transform: translateY(0) scale(1); opacity: 1; }
 }
 .anim-pile { animation: pile-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+
+/* Aim arcs during targeting: dashes flow toward the target. */
+@keyframes aim-flow {
+  to { stroke-dashoffset: -28; }
+}
+.aim-dash { animation: aim-flow 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .aim-dash { animation: none; }
+}
+
+/* Bigger, outlined snowballs for the targeting piles. */
+.snowball-bold {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #ffffff 45%, #cfe3f2 100%);
+  box-shadow: 0 0 0 2px #17324d55, 0 3px 0 #9fbcd2;
+}

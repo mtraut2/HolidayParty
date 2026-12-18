@@ -30,6 +30,7 @@ export const PHASE_LABELS: Record<Phase, string> = {
 export const PHASE_DURATIONS: Partial<Record<Phase, number>> = {
   secret: 10_000,
   codewords: 40_000,
+  reveal: 6_000, // Code Words pop up, then Discussion starts by itself
   discussion: 75_000,
   targeting: 30_000,
   last_throw: 20_000,
@@ -72,6 +73,7 @@ export type PublicRound = {
   codewords: Record<string, string> | null; // from reveal onward
   thrownIds: string[]; // players who have picked a target
   targetCounts: Record<string, number> | null; // snowballs per target, from targeting onward
+  aims: Record<string, string> | null; // thrower -> target, live from targeting onward (no roles in it)
   splat: { hits: SplatHit[]; slippedIds: string[]; votes: Record<string, string> } | null;
   spyIds: string[] | null; // from splat onward
   guessedIds: string[]; // Spies who submitted a Last Throw

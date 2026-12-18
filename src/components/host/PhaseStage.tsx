@@ -49,15 +49,20 @@ function Bubble({ text, onRemove, delay = 0 }: { text: string; onRemove?: () => 
 
 function Pile({ count }: { count: number }) {
   if (count <= 0) return null;
-  const balls = Math.min(count, 12);
+  const balls = Math.min(count, 6);
   return (
-    <div className="flex w-full flex-wrap-reverse justify-center" aria-label={`${count} snowballs`}>
+    <div className="relative flex w-full flex-wrap-reverse justify-center" aria-label={`${count} snowballs`}>
       {Array.from({ length: balls }, (_, i) => (
-        <span key={i} className="anim-pile relative -mx-0.5 inline-block h-5 w-5" style={{ animationDelay: `${i * 30}ms` }}>
-          <span className="snowball inset-0" />
+        <span key={i} className="anim-pile relative -mx-1 inline-block h-8 w-8" style={{ animationDelay: `${i * 30}ms` }}>
+          <span className="snowball-bold inset-0" />
         </span>
       ))}
-      {count > 12 && <span className="ml-1 font-bold">×{count}</span>}
+      <span
+        key={count}
+        className="anim-pop-in absolute -right-4 -top-5 flex h-10 min-w-10 items-center justify-center rounded-full bg-berry px-2 text-xl font-bold text-white shadow-[0_3px_0_#17324d44]"
+      >
+        {count}
+      </span>
     </div>
   );
 }
@@ -112,6 +117,7 @@ function RoundScene({ state, actions, offset }: Props) {
   let banner: { title: string; sub?: string } = { title: "" };
   let slot: (p: PublicPlayer) => Slot = () => ({});
   let extra: React.ReactNode = null;
+  let aims: Record<string, string> | null = null;
 
   switch (state.phase) {
     case "secret": {
@@ -152,7 +158,8 @@ function RoundScene({ state, actions, offset }: Props) {
       const thrown = new Set(round.thrownIds);
       const counts = round.targetCounts ?? {};
       const words = round.codewords ?? {};
-      banner = { title: "Load your snowball! ☄️", sub: `${thrown.size} of ${n} loaded` };
+      banner = { title: "Load your snowball! ☄️", sub: `${thrown.size} of ${n} thrown` };
+      aims = round.aims;
       slot = (p) => ({
         above: <Bubble text={words[p.id] ?? NO_CODEWORD} />,
         below: <Pile count={counts[p.id] ?? 0} />,
@@ -180,7 +187,7 @@ function RoundScene({ state, actions, offset }: Props) {
   }
 
   return (
-    <FortScene players={players} slot={slot}>
+    <FortScene players={players} slot={slot} aims={aims}>
       <Banner title={banner.title} sub={banner.sub} />
       {extra}
       {sitting.length > 0 && (

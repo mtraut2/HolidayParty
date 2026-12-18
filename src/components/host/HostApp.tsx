@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/client/api";
 import { storage } from "@/lib/client/storage";
@@ -139,14 +140,35 @@ function HostGame({ code, token, dev }: { code: string; token: string; dev: bool
   );
 }
 
+/** Small QR code so players who lost the game on their phone can rejoin mid-game. */
+function RejoinCard({ code }: { code: string }) {
+  const [qr, setQr] = useState<string | null>(null);
+  const [host, setHost] = useState("");
+  useEffect(() => {
+    const url = `${window.location.origin}/play/${code}`;
+    setHost(window.location.host);
+    QRCode.toDataURL(url, { margin: 1, width: 200, color: { dark: "#17324d", light: "#ffffff" } })
+      .then(setQr)
+      .catch(() => setQr(null));
+  }, [code]);
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-white/90 p-2 pr-4 shadow">
+      {qr && <img src={qr} alt={`QR code to rejoin room ${code}`} className="h-24 w-24 rounded-lg" />}
+      <div className="leading-tight">
+        <div className="text-xs font-semibold uppercase tracking-widest text-ink/60">Lost connection? Scan to rejoin</div>
+        <div className="text-3xl font-bold tracking-[0.15em] text-berry">{code}</div>
+        {host && <div className="text-xs font-semibold text-ink/60">{host}</div>}
+      </div>
+    </div>
+  );
+}
+
 function TopBar({ state, msLeft }: { state: PublicState; msLeft: number | null }) {
   if (state.phase === "lobby") return null;
   const paused = state.pausedRemainingMs != null;
   return (
     <header className="z-20 flex items-center gap-6 px-8 pt-5">
-      <div className="rounded-full bg-white/80 px-5 py-2 text-xl font-bold shadow">
-        Room <span className="tracking-widest text-berry">{state.code}</span>
-      </div>
+      <RejoinCard code={state.code} />
       {state.phase !== "game_over" && (
         <div className="flex flex-col">
           <span className="text-lg font-semibold uppercase tracking-widest text-ink/70">
