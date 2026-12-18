@@ -1044,6 +1044,130 @@
       ]
     },
     {
+      "id": "nativity-story",
+      "name": "The Nativity Story",
+      "category": "The Nativity",
+      "words": [
+        {
+          "word": "Bethlehem"
+        },
+        {
+          "word": "Nazareth"
+        },
+        {
+          "word": "Mary",
+          "alternates": [
+            "virgin mary"
+          ]
+        },
+        {
+          "word": "Joseph"
+        },
+        {
+          "word": "Baby Jesus",
+          "alternates": [
+            "jesus",
+            "christ child"
+          ]
+        },
+        {
+          "word": "Angel Gabriel",
+          "alternates": [
+            "gabriel"
+          ]
+        },
+        {
+          "word": "Manger"
+        },
+        {
+          "word": "Stable"
+        },
+        {
+          "word": "Shepherds",
+          "alternates": [
+            "shepherd"
+          ]
+        },
+        {
+          "word": "Wise Men",
+          "alternates": [
+            "magi",
+            "three kings",
+            "three wise men"
+          ]
+        },
+        {
+          "word": "Star of Bethlehem",
+          "alternates": [
+            "christmas star"
+          ]
+        },
+        {
+          "word": "Gold"
+        },
+        {
+          "word": "Frankincense"
+        },
+        {
+          "word": "Myrrh"
+        },
+        {
+          "word": "Innkeeper",
+          "alternates": [
+            "inn keeper",
+            "the inn"
+          ]
+        },
+        {
+          "word": "Swaddling Clothes",
+          "alternates": [
+            "swaddling cloths"
+          ]
+        },
+        {
+          "word": "Donkey"
+        },
+        {
+          "word": "King Herod",
+          "alternates": [
+            "herod"
+          ]
+        },
+        {
+          "word": "Census"
+        },
+        {
+          "word": "Heavenly Host",
+          "alternates": [
+            "angels",
+            "choir of angels"
+          ]
+        },
+        {
+          "word": "Emmanuel",
+          "alternates": [
+            "immanuel"
+          ]
+        },
+        {
+          "word": "Camels",
+          "alternates": [
+            "camel"
+          ]
+        },
+        {
+          "word": "Sheep",
+          "alternates": [
+            "flock",
+            "lambs"
+          ]
+        },
+        {
+          "word": "Epiphany"
+        }
+      ]
+    },
+    {
       "id": "team-pack",
       "name": "Team Pack",
       "category": "Our Team",
