@@ -1,6 +1,7 @@
 "use client";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
+import { HowToPlay } from "@/components/HowToPlay";
 import { MIN_PLAYERS, ROUNDS_MAX, ROUNDS_MIN } from "@/lib/game/rules";
 import type { PublicState } from "@/lib/game/types";
 import { storage } from "@/lib/client/storage";
@@ -12,6 +13,7 @@ export function Lobby({ state, actions, dev }: { state: PublicState; actions: Ho
   const [origin, setOrigin] = useState("");
   const [pin, setPin] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const joinUrl = `${origin}/play/${state.code}`;
 
   useEffect(() => {
@@ -42,6 +44,10 @@ export function Lobby({ state, actions, dev }: { state: PublicState; actions: Ho
           <p className="text-sm uppercase tracking-widest text-ink/60">Room code</p>
           <p className="text-7xl font-bold tracking-[0.15em] text-berry">{state.code}</p>
         </div>
+        <button className="btn btn-primary" onClick={() => setShowHelp(true)}>
+          📖 How to play
+        </button>
+        {showHelp && <HowToPlay onClose={() => setShowHelp(false)} />}
         <button className="btn btn-secondary" onClick={() => setShowSettings((s) => !s)}>
           ⚙️ {showSettings ? "Hide settings" : "Game settings"}
         </button>

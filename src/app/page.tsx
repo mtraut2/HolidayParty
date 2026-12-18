@@ -20,6 +20,9 @@ export default function Home() {
       <Link href="/host" className="btn btn-secondary">
         🏰 Host a game on this screen
       </Link>
+      <Link href="/how-to-play" className="font-semibold text-ink/80 underline underline-offset-4">
+        📖 How to play
+      </Link>
     </main>
   );
 }
