@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { hashSecret, safeEqual } from "./auth";
-import { isTransient, resetSql } from "./db";
+import { isTransient, poolStats, resetSql } from "./db";
 import { runTimed, serverTiming } from "./timing";
 import { GameError, type Ctx, type PlayerRow } from "./engine";
 
@@ -31,9 +31,10 @@ async function handleInner(fn: () => Promise<Response>): Promise<Response> {
     if (err instanceof GameError) return json({ error: err.message }, err.status);
     if (err instanceof DeadlineError) {
       // Something (most likely a stale database connection) is stuck: start fresh.
-      console.error("Request deadline exceeded; resetting database connections.");
+      const pool = poolStats();
+      console.error("Request deadline exceeded; resetting database connections.", pool);
       resetSql();
-      return json({ error: "The snow fort is busy. Try again." }, 503);
+      return json({ error: "The snow fort is busy. Try again.", pool }, 503);
     }
     console.error(err);
     const code = (err as { code?: string } | null)?.code;

@@ -31,6 +31,11 @@ export function sql(): postgres.Sql {
   return globalThis.__sfSql;
 }
 
+/** Connection pool counters, for diagnostics (no secrets). */
+export function poolStats() {
+  return globalThis.__sfSql?.stats ?? null;
+}
+
 /** Drops this instance's connections (e.g. after a hang) so the next query starts fresh. */
 export function resetSql() {
   const old = globalThis.__sfSql;
