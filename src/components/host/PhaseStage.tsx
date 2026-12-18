@@ -177,11 +177,14 @@ function RoundScene({ state, actions, offset }: Props) {
       const spies = new Set(round.spyIds ?? []);
       const guessed = new Set(round.guessedIds);
       const hit = new Set(round.splat?.hits.map((h) => h.id));
-      banner = { title: "The Last Throw 🎯", sub: `The Spies are guessing the Password… ${guessed.size} of ${spies.size} thrown` };
+      const caught = [...spies].filter((id) => hit.has(id));
+      banner = { title: "Last Chance 🎯", sub: `Caught Spies are guessing the Password… ${guessed.size} of ${caught.length} guessed` };
       slot = (p) =>
-        spies.has(p.id)
-          ? { mood: "spy", above: guessed.has(p.id) ? <span className="text-3xl">🎯</span> : <span className="text-3xl">🤔</span> }
-          : { mood: hit.has(p.id) ? "snowy" : "normal", dim: true };
+        spies.has(p.id) && hit.has(p.id)
+          ? { mood: "snowy", above: guessed.has(p.id) ? <span className="text-3xl">🎯</span> : <span className="text-3xl">🤔</span> }
+          : spies.has(p.id)
+            ? { mood: "spy", above: <span className="text-3xl">😎</span> }
+            : { mood: hit.has(p.id) ? "snowy" : "normal", dim: true };
       break;
     }
   }
@@ -348,8 +351,14 @@ function RoundResults({ state }: Props) {
                 <div key={g.id} className="snow-card anim-pop-in flex w-56 flex-col items-center gap-2 p-4" style={{ animationDelay: `${300 + i * 400}ms` }}>
                   <Character id={p.id} hat={p.hat} scarf={p.scarf} mood="spy" size={80} />
                   <p className="text-xl font-bold">{p.name}</p>
-                  <p className={`text-2xl font-bold ${g.correct ? "text-pine" : "text-ink/50 line-through"}`}>{g.guess ?? "(no guess)"}</p>
-                  <p className="text-lg">{g.correct ? "✅ Cracked it! +200" : "❌"}</p>
+                  {g.caught ? (
+                    <>
+                      <p className={`text-2xl font-bold ${g.correct ? "text-pine" : "text-ink/50 line-through"}`}>{g.guess ?? "(no guess)"}</p>
+                      <p className="text-lg">{g.correct ? "✅ Cracked it! +200" : "❌"}</p>
+                    </>
+                  ) : (
+                    <p className="text-lg font-semibold">😎 Slipped away! +300</p>
+                  )}
                 </div>
               );
             })}

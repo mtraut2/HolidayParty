@@ -158,7 +158,7 @@ const SLIDES: Slide[] = [
     ),
   },
   {
-    title: "Splat! & The Last Throw",
+    title: "Splat! & Last Chance",
     badge: `Step 6 · ${secs(PHASE_DURATIONS.last_throw)}`,
     body: (
       <div className="flex flex-col items-center gap-4 md:gap-5">
@@ -167,7 +167,7 @@ const SLIDES: Slide[] = [
           <Guy id="t-a" hat="#e63946" scarf="#fcbf49" mood="cheer" label="Nice throw!" size={120} />
         </div>
         <Big>The big screen shows who got splatted, and whether they were really a Spy.</Big>
-        <Big>🎯 Then the <b>Spies</b> get one last shot: guess the Password to steal bonus points!</Big>
+        <Big>🎯 <b>Last Chance:</b> a Spy who got splatted can still win back points by guessing the Password!</Big>
       </div>
     ),
   },
@@ -184,7 +184,7 @@ const SLIDES: Slide[] = [
         <div className="snow-card flex flex-col gap-2 p-5">
           <p className="text-2xl font-bold md:text-3xl">🕵️ Spies</p>
           <p className="text-lg md:text-2xl"><b className="text-pine">+{POINTS.survived}</b> for not getting splatted</p>
-          <p className="text-lg md:text-2xl"><b className="text-pine">+{POINTS.guessed}</b> for guessing the Password</p>
+          <p className="text-lg md:text-2xl"><b className="text-pine">+{POINTS.guessed}</b> if caught, but you guess the Password</p>
         </div>
         <p className="snow-card p-3 text-center text-lg font-medium md:col-span-2 md:text-2xl">
           🤐 <b>Everyone:</b> <b className="text-berry">{POINTS.noCodeword}</b> if you don't send a Code Word

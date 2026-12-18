@@ -91,7 +91,7 @@ export function revealsPassword(hint: string, password: string, alternates: read
   return false;
 }
 
-/** A Last Throw guess matches the Password or one of its alternates. */
+/** A Last Chance guess matches the Password or one of its alternates. */
 export function guessMatches(guess: string, password: string, alternates: readonly string[] = []): boolean {
   const g = normalize(guess);
   if (!g) return false;
@@ -126,7 +126,7 @@ export type RoundOutcomeInput = {
   spyIds: readonly string[];
   votes: ReadonlyMap<string, string>; // voter -> target
   hitIds: readonly string[];
-  correctGuessers: readonly string[]; // Spies whose Last Throw matched
+  correctGuessers: readonly string[]; // caught Spies whose Last Chance guess matched
   ruleBreakers: readonly string[]; // Fort Crew whose Code Word revealed the Password
   codewordSenders?: readonly string[]; // players who sent a Code Word (anyone else in the round is penalized)
 };
@@ -146,7 +146,8 @@ export function scoreRound(input: RoundOutcomeInput): ScoreEvent[] {
   }
   const guessers = new Set(input.correctGuessers);
   for (const spy of input.spyIds) {
-    if (guessers.has(spy)) events.push({ playerId: spy, role: "spy", reason: "guessed", points: POINTS.guessed });
+    // Last Chance: only a Spy who got splatted can win points back by guessing.
+    if (guessers.has(spy) && hit.has(spy)) events.push({ playerId: spy, role: "spy", reason: "guessed", points: POINTS.guessed });
   }
   for (const id of new Set(input.ruleBreakers)) {
     if (spies.has(id) || !participants.has(id)) continue;

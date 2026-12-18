@@ -21,7 +21,7 @@ export const PHASE_LABELS: Record<Phase, string> = {
   discussion: "Discussion",
   targeting: "Load Your Snowball",
   splat: "Splat!",
-  last_throw: "The Last Throw",
+  last_throw: "The Last Chance",
   round_results: "Round Results",
   game_over: "Game Over",
 };
@@ -76,10 +76,10 @@ export type PublicRound = {
   aims: Record<string, string> | null; // thrower -> target, live from targeting onward (no roles in it)
   splat: { hits: SplatHit[]; slippedIds: string[]; votes: Record<string, string> } | null;
   spyIds: string[] | null; // from splat onward
-  guessedIds: string[]; // Spies who submitted a Last Throw
+  guessedIds: string[]; // caught Spies who submitted a Last Chance guess
   results: {
     password: string;
-    guesses: { id: string; guess: string | null; correct: boolean }[];
+    guesses: { id: string; caught: boolean; guess: string | null; correct: boolean }[];
     points: Record<string, number>;
     allCaught: boolean;
   } | null;

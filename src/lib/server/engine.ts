@@ -180,6 +180,12 @@ async function setPhase(ctx: Ctx, phase: Phase, durationMs: number | null) {
   ctx.changed = true;
 }
 
+/** Spies who got splatted this round: they get the Last Chance. */
+function caughtSpies(round: RoundRow): string[] {
+  const hits = round.hit_ids ?? [];
+  return round.spy_ids.filter((id) => hits.includes(id));
+}
+
 async function currentRound(ctx: Ctx): Promise<RoundRow | null> {
   if (ctx.room.round_number < 1) return null;
   const [r] = await ctx.tx<RoundRow[]>`
@@ -267,8 +273,12 @@ export async function advance(ctx: Ctx) {
       const slipped = round.spy_ids.filter((id) => !hits.includes(id));
       return setPhase(ctx, "splat", splatDuration(hits.length, slipped.length));
     }
-    case "splat":
-      return setPhase(ctx, "last_throw", PHASE_DURATIONS.last_throw!);
+    case "splat": {
+      // Last Chance: only Spies who got splatted guess the Password. No one caught? Straight to results.
+      if (round && caughtSpies(round).length > 0) return setPhase(ctx, "last_throw", PHASE_DURATIONS.last_throw!);
+      if (round) await scoreCurrentRound(ctx, round);
+      return setPhase(ctx, "round_results", null);
+    }
     case "last_throw": {
       if (round) await scoreCurrentRound(ctx, round);
       return setPhase(ctx, "round_results", null);
@@ -330,7 +340,7 @@ export async function maybeAdvanceEarly(ctx: Ctx) {
   const players = await ctx.tx<PlayerRow[]>`
     select * from snowball.players where id = any(${round.participant_ids}) and not kicked`;
   const needed = players.filter(
-    (p) => isOnline(p) && (kind !== "guess" || round.spy_ids.includes(p.id)),
+    (p) => isOnline(p) && (kind !== "guess" || caughtSpies(round).includes(p.id)),
   );
   if (needed.length === 0) return;
   const done = await ctx.tx<{ player_id: string }[]>`
@@ -399,7 +409,8 @@ export async function submitAction(
     if (!round.participant_ids.includes(rawValue)) return { ok: false, error: "Pick someone who's playing this round." };
     value = rawValue;
   } else if (type === "guess") {
-    if (!isSpy) return { ok: false, error: "Only Spies take the Last Throw." };
+    if (!isSpy) return { ok: false, error: "Only caught Spies take the Last Chance." };
+    if (!caughtSpies(round).includes(player.id)) return { ok: false, error: "You slipped away, so no Last Chance needed!" };
     value = rawValue.trim().slice(0, MAX_GUESS_LENGTH);
     if (!value) return { ok: false, error: "Type your guess first." };
     if (isProfane(value)) return { ok: false, error: NAUGHTY_LIST };
@@ -533,7 +544,7 @@ async function runBots(ctx: Ctx) {
       const others = round.participant_ids.filter((id) => id !== bot.id);
       value = others[Math.floor(Math.random() * others.length)];
     } else if (kind === "guess") {
-      if (!isSpy) continue;
+      if (!caughtSpies(round).includes(bot.id)) continue;
       const pack = packs.find((p) => p.id === round.pack_id);
       const words = pack?.words.map((w) => w.word) ?? [round.password];
       value = Math.random() < 0.3 ? round.password : words[Math.floor(Math.random() * words.length)];
@@ -640,7 +651,7 @@ export async function buildPublicState(roomId: string): Promise<PublicState> {
         password: round.password,
         guesses: round.spy_ids.map((id) => {
           const g = guesses.find((s) => s.player_id === id);
-          return { id, guess: g?.value ?? null, correct: Boolean(g?.correct) };
+          return { id, caught: (round!.hit_ids ?? []).includes(id), guess: g?.value ?? null, correct: Boolean(g?.correct) };
         }),
         points,
         allCaught: round.spy_ids.every((id) => (round!.hit_ids ?? []).includes(id)),

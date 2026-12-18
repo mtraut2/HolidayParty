@@ -370,12 +370,13 @@ function TargetPicker({ state, me, code, token, refresh }: ViewProps) {
 function LastThrow({ state, me, code, token, refresh }: ViewProps) {
   const [value, setValue] = useState("");
   const { send, busy, error } = useSend(code, token, refresh);
-  if (me.role !== "spy")
+  const caught = (state.round?.splat?.hits ?? []).some((h) => h.id === me.id);
+  if (me.role !== "spy" || !caught)
     return (
       <Card>
-        <p className="text-6xl">🕵️</p>
-        <p className="text-2xl font-bold">The Spies are guessing…</p>
-        <p className="text-ink/70">They get one shot at the Password.</p>
+        <p className="text-6xl">{me.role === "spy" ? "😎" : "🕵️"}</p>
+        <p className="text-2xl font-bold">{me.role === "spy" ? "You slipped away! +300" : "Last Chance!"}</p>
+        <p className="text-ink/70">The caught Spies get one shot at the Password to win back points.</p>
       </Card>
     );
   if (me.guess)
@@ -394,7 +395,8 @@ function LastThrow({ state, me, code, token, refresh }: ViewProps) {
         void send("guess", value);
       }}
     >
-      <p className="text-center text-2xl font-bold">The Last Throw 🎯</p>
+      <p className="text-center text-2xl font-bold">Splat! Your Last Chance 🎯</p>
+      <p className="text-center text-ink/70">Guess the Password to win back {POINTS.guessed} points.</p>
       <p className="text-center">
         What's the Password? Category: <span className="font-bold">{state.round?.category}</span>
       </p>

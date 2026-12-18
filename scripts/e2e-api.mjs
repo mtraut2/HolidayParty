@@ -247,10 +247,17 @@ async function main() {
   assert.equal(s.phase, "codewords");
   ok("server timer advances the phase on tick");
 
-  // Speed through the rest.
+  // Speed through the rest. Nobody throws in round 2, so the Spy slips away:
+  // Splat! goes straight to the results with no Last Chance.
+  const round2Phases = [];
   for (let i = 0; i < 40 && s.phase !== "game_over"; i++) {
     s = (await host("next", { phaseSeq: s.phaseSeq })).data;
+    if (s.roundNumber === 2) round2Phases.push(s.phase);
   }
+  assert.ok(round2Phases.includes("splat"));
+  assert.ok(!round2Phases.includes("last_throw"), `round 2 phases: ${round2Phases.join(", ")}`);
+  assert.equal(round2Phases[round2Phases.indexOf("splat") + 1], "round_results");
+  ok("Last Chance is skipped when no Spy got splatted");
   assert.equal(s.phase, "game_over");
   assert.equal(s.roundNumber, 3);
   assert.ok(s.final);

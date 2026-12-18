@@ -186,7 +186,7 @@ describe("scoring", () => {
     expect(total("d")).toBe(POINTS.hitSpy);
     expect(total("c")).toBe(POINTS.ruleBreak);
     expect(total("s1")).toBe(POINTS.guessed); // caught, but cracked it
-    expect(total("s2")).toBe(POINTS.survived + POINTS.guessed);
+    expect(total("s2")).toBe(POINTS.survived); // slipped away: no Last Chance, so the guess doesn't count
     expect(events.find((e) => e.playerId === "s2" && e.reason === "rule_break")).toBeUndefined();
   });
 
