@@ -295,6 +295,7 @@ async function scoreCurrentRound(ctx: Ctx, round: RoundRow) {
   const votes = new Map(subs.filter((s) => s.kind === "target").map((s) => [s.player_id, s.value]));
   const correctGuessers = subs.filter((s) => s.kind === "guess" && s.correct).map((s) => s.player_id);
   const ruleBreakers = subs.filter((s) => s.kind === "codeword" && s.flagged).map((s) => s.player_id);
+  const codewordSenders = subs.filter((s) => s.kind === "codeword").map((s) => s.player_id);
   const events = scoreRound({
     participantIds: round.participant_ids,
     spyIds: round.spy_ids,
@@ -302,6 +303,7 @@ async function scoreCurrentRound(ctx: Ctx, round: RoundRow) {
     hitIds: round.hit_ids ?? [],
     correctGuessers,
     ruleBreakers,
+    codewordSenders,
   });
   for (const e of events) {
     await ctx.tx`

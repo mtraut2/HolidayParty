@@ -206,7 +206,11 @@ async function main() {
   assert.equal(pts[ruleBreaker] ?? 0, 100 - 100); // hit the Spy (+100), rule break (-100)
   assert.equal(pts[crewIds[1]] ?? 0, 0); // missed
   assert.equal(pts[crewIds[2]], 100);
-  ok("scores: +100 per Spy hit, +200 Spy guess, −100 rule break");
+  assert.equal(pts[silent] ?? 0, 100 - 100); // hit the Spy (+100), no Code Word (-100)
+  const silentMe = (await req(`${R}/me`, { headers: { "x-player-token": tokenOf(silent) } })).data.me;
+  assert.ok(silentMe.roundPoints.some((e) => e.reason === "no_codeword" && e.points === -100));
+  assert.ok(!silentMe.roundPoints.some((e) => e.reason === "rule_break"));
+  ok("scores: +100 per Spy hit, +200 Spy guess, −100 rule break, −100 for no Code Word");
 
   // ---------------------------------------------------------------- late joiner + kick
   const late = await req(`${R}/join`, { method: "POST", body: { name: "Latecomer" } });

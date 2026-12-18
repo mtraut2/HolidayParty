@@ -106,7 +106,7 @@ const SLIDES: Slide[] = [
           <Guy id="t-c" hat="#7209b7" scarf="#2ec4b6" mood="spy" label={<Bubble>Cold</Bubble>} />
           <Guy id="t-d" hat="#4361ee" scarf="#ff477e" label={<Bubble>Rosebud</Bubble>} />
         </div>
-        <Big>Everyone types <b>one word</b> as a hint.</Big>
+        <Big>Everyone types <b>one word</b> as a hint. No hint costs <b>{POINTS.noCodeword}</b>, Spies included!</Big>
         <div className="grid max-w-4xl gap-3 text-left md:grid-cols-2">
           <div className="snow-card p-4">
             <p className="text-lg font-bold md:text-xl">🏰 Fort Crew</p>
@@ -186,6 +186,9 @@ const SLIDES: Slide[] = [
           <p className="text-lg md:text-2xl"><b className="text-pine">+{POINTS.survived}</b> for not getting splatted</p>
           <p className="text-lg md:text-2xl"><b className="text-pine">+{POINTS.guessed}</b> for guessing the Password</p>
         </div>
+        <p className="snow-card p-3 text-center text-lg font-medium md:col-span-2 md:text-2xl">
+          🤐 <b>Everyone:</b> <b className="text-berry">{POINTS.noCodeword}</b> if you don't send a Code Word
+        </p>
         <p className="text-center text-lg font-medium md:col-span-2 md:text-2xl">New roles every round. Highest score at the end wins, plus special awards! 🏆</p>
       </div>
     ),
@@ -196,7 +199,7 @@ const SLIDES: Slide[] = [
     body: (
       <div className="flex max-w-3xl flex-col gap-4 text-left">
         <Big>🤫 Keep your phone hidden. Your role is secret!</Big>
-        <Big>☝️ Code Words are a single word: no spaces.</Big>
+        <Big>☝️ Code Words are a single word: no spaces. Always send one, or lose {-POINTS.noCodeword} points!</Big>
         <Big>🎅 Keep it clean, or you'll land on the naughty list.</Big>
         <Big>📱 Lost connection? Just reopen the page. You'll pop right back in.</Big>
         <Big>⏱️ Watch the timer on the big screen. Snow falls faster when time is running out!</Big>

@@ -4,7 +4,7 @@ import { ApiError, api } from "@/lib/client/api";
 import { storage } from "@/lib/client/storage";
 import { useCountdown, usePlayerSync } from "@/lib/client/sync";
 import { PHASE_LABELS, type MyState, type PublicPlayer, type PublicState } from "@/lib/game/types";
-import { MAX_CODEWORD_LENGTH } from "@/lib/game/rules";
+import { MAX_CODEWORD_LENGTH, POINTS } from "@/lib/game/rules";
 import { Character } from "@/components/Character";
 import { JoinForm } from "@/components/JoinForm";
 import { Timer } from "@/components/Timer";
@@ -244,6 +244,7 @@ function CodewordInput({ me, code, token, refresh }: ViewProps) {
             ? "Guess something that fits the category without giving yourself away."
             : `Prove you know the Password, without giving it away to the Spies. Using the Password (or part of it) costs ${100} points.`}
         </p>
+        <p className="text-center text-sm font-semibold text-berry">No Code Word before time runs out = −{-POINTS.noCodeword} points.</p>
         <input
           id="codeword"
           className={`field text-center text-2xl ${error ? "anim-shake border-berry" : ""}`}
@@ -410,6 +411,7 @@ const REASONS: Record<string, string> = {
   survived: "Slipped away",
   guessed: "Cracked the Password",
   rule_break: "Code Word gave away the Password",
+  no_codeword: "Didn't send a Code Word",
 };
 
 function RoundResults({ me }: ViewProps) {

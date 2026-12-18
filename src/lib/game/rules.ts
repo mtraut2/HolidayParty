@@ -15,6 +15,7 @@ export const POINTS = {
   survived: 300,
   guessed: 200,
   ruleBreak: -100,
+  noCodeword: -100,
 } as const;
 
 /** One Spy per 5 players, rounded down, minimum 1. */
@@ -109,7 +110,7 @@ export function computeHits(counts: ReadonlyMap<string, number>, n: number): str
 }
 
 export type Role = "crew" | "spy";
-export type ScoreReason = "hit_spy" | "survived" | "guessed" | "rule_break";
+export type ScoreReason = "hit_spy" | "survived" | "guessed" | "rule_break" | "no_codeword";
 export type ScoreEvent = { playerId: string; role: Role; reason: ScoreReason; points: number };
 
 export type RoundOutcomeInput = {
@@ -119,6 +120,7 @@ export type RoundOutcomeInput = {
   hitIds: readonly string[];
   correctGuessers: readonly string[]; // Spies whose Last Throw matched
   ruleBreakers: readonly string[]; // Fort Crew whose Code Word revealed the Password
+  codewordSenders?: readonly string[]; // players who sent a Code Word (anyone else in the round is penalized)
 };
 
 export function scoreRound(input: RoundOutcomeInput): ScoreEvent[] {
@@ -141,6 +143,14 @@ export function scoreRound(input: RoundOutcomeInput): ScoreEvent[] {
   for (const id of new Set(input.ruleBreakers)) {
     if (spies.has(id) || !participants.has(id)) continue;
     events.push({ playerId: id, role: "crew", reason: "rule_break", points: POINTS.ruleBreak });
+  }
+  // Skipping the Code Word costs the same for Spies and Fort Crew, so it gives no role away.
+  if (input.codewordSenders) {
+    const sent = new Set(input.codewordSenders);
+    for (const id of input.participantIds) {
+      if (sent.has(id)) continue;
+      events.push({ playerId: id, role: spies.has(id) ? "spy" : "crew", reason: "no_codeword", points: POINTS.noCodeword });
+    }
   }
   return events;
 }

@@ -189,6 +189,25 @@ describe("scoring", () => {
     expect(events.filter((e) => e.reason === "rule_break")).toHaveLength(1);
   });
 
+  it("penalizes anyone in the round who didn't send a Code Word, Spy or not", () => {
+    const events = scoreRound({
+      participantIds: participants,
+      spyIds: ["s1"],
+      votes: new Map(),
+      hitIds: [],
+      correctGuessers: [],
+      ruleBreakers: [],
+      codewordSenders: participants.filter((id) => id !== "b" && id !== "s1"),
+    });
+    const skipped = events.filter((e) => e.reason === "no_codeword");
+    expect(skipped.map((e) => [e.playerId, e.role, e.points])).toEqual([
+      ["s1", "spy", POINTS.noCodeword],
+      ["b", "crew", POINTS.noCodeword],
+    ]);
+    // Same penalty either way, so it never hints at a role.
+    expect(POINTS.noCodeword).toBe(-100);
+  });
+
   it("totals points by the role they were earned in", () => {
     const events = scoreRound({
       participantIds: participants,
