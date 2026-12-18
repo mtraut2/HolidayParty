@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { hashSecret, safeEqual } from "./auth";
 import { isTransient, resetSql } from "./db";
+import { runTimed, serverTiming } from "./timing";
 import { GameError, type Ctx, type PlayerRow } from "./engine";
 
 export function json(data: unknown, status = 200) {
@@ -13,6 +14,13 @@ const REQUEST_DEADLINE_MS = 9000;
 class DeadlineError extends Error {}
 
 export async function handle(fn: () => Promise<Response>): Promise<Response> {
+  const { marks, result } = runTimed(() => handleInner(fn));
+  const res = await result;
+  res.headers.set("Server-Timing", serverTiming(marks));
+  return res;
+}
+
+async function handleInner(fn: () => Promise<Response>): Promise<Response> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const deadline = new Promise<never>((_, reject) => {

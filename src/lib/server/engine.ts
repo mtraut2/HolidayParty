@@ -36,6 +36,7 @@ import {
 import { broadcastState } from "./broadcast";
 import { isTransient, resetSql, sql, type Tx } from "./db";
 import { loadPacks, summarize, type WordPack } from "./packs";
+import { mark } from "./timing";
 
 // ---------------------------------------------------------------- rows
 
@@ -133,7 +134,9 @@ export async function withRoom<T>(
   let changed = false;
   const attempt = () => sql().begin(async (tx) => {
     changed = false;
+    mark("begin");
     const [room] = await tx<RoomRow[]>`select * from snowball.rooms where code = ${code.toUpperCase()} for update`;
+    mark("lock");
     if (!room) throw new GameError("Room not found. Check the code?", 404);
     roomId = room.id;
     const ctx: Ctx = { tx, room, changed: false };
@@ -142,6 +145,7 @@ export async function withRoom<T>(
       await tx`update snowball.rooms set version = version + 1, updated_at = now() where id = ${room.id}`;
       changed = true;
     }
+    mark("work");
     return out;
   });
   let result: unknown;
@@ -152,12 +156,16 @@ export async function withRoom<T>(
     if (!isTransient(err)) throw err;
     if ((err as { code?: string }).code?.startsWith("40") !== true) resetSql();
     await new Promise((r) => setTimeout(r, 50 + Math.random() * 150));
+    mark("retry");
     result = await attempt();
   }
+  mark("commit");
   let state: PublicState | null = null;
   if (changed) {
     state = await buildPublicState(roomId);
+    mark("state");
     await broadcastState(state);
+    mark("broadcast");
   }
   return { value: result as T, state, roomId };
 }
