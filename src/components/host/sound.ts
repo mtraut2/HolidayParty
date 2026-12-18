@@ -7,7 +7,7 @@ import type { PublicState } from "@/lib/game/types";
 let ctx: AudioContext | null = null;
 let enabled = true;
 
-function audio(): AudioContext | null {
+export function audio(): AudioContext | null {
   if (typeof window === "undefined" || !enabled) return null;
   if (!ctx) {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;

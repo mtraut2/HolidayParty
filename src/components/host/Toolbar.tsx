@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { PublicState } from "@/lib/game/types";
 import type { HostActions } from "./HostApp";
+import { toggleMusic, useMusicOn } from "./music";
 import { PlayersDrawer } from "./PlayersDrawer";
 
 const NEXT_LABEL: Partial<Record<PublicState["phase"], string>> = {
@@ -13,6 +14,7 @@ const NEXT_LABEL: Partial<Record<PublicState["phase"], string>> = {
 export function Toolbar({ state, actions, canStart }: { state: PublicState; actions: HostActions; canStart: boolean }) {
   const { run, busy } = actions;
   const [showPlayers, setShowPlayers] = useState(false);
+  const musicOn = useMusicOn();
   const timed = state.phaseEndsAt != null || state.pausedRemainingMs != null;
   const paused = state.pausedRemainingMs != null;
   const lastRound = state.roundNumber >= state.settings.rounds;
@@ -70,6 +72,14 @@ export function Toolbar({ state, actions, canStart }: { state: PublicState; acti
         aria-label={state.settings.sound ? "Mute sounds" : "Turn sounds on"}
       >
         {state.settings.sound ? "🔊" : "🔇"}
+      </button>
+      <button
+        className={`btn btn-secondary px-4 py-2 ${musicOn && state.settings.sound ? "" : "opacity-50"}`}
+        onClick={toggleMusic}
+        aria-label={musicOn ? "Turn music off" : "Turn music on"}
+        title={musicOn ? "Music on" : "Music off"}
+      >
+        🎵
       </button>
     </nav>
   );

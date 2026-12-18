@@ -11,6 +11,7 @@ import { Timer } from "@/components/Timer";
 import { Lobby } from "./Lobby";
 import { PhaseStage } from "./PhaseStage";
 import { Toolbar } from "./Toolbar";
+import { useMusic } from "./music";
 import { useSound } from "./sound";
 
 export type HostActions = {
@@ -109,6 +110,7 @@ function HostGame({ code, token, dev }: { code: string; token: string; dev: bool
 
   const countdown = useCountdown(state, offset);
   useSound(state, countdown.msLeft);
+  useMusic(state);
 
   if (!state) return <Center>{error ?? "Loading the Fort…"}</Center>;
   const actions: HostActions = { run, busy };
