@@ -12,8 +12,9 @@ export const ROUNDS_DEFAULT = 5;
 
 export const POINTS = {
   hitSpy: 100,
-  survived: 300,
-  guessed: 200,
+  survived: 100, // Spy who slips away
+  guessed: 50, // caught Spy whose Last Chance guess is right
+  spyCaught: 50, // every Fort Crew player, for each Spy who gets splatted
   ruleBreak: -100,
   noCodeword: -100,
 } as const;
@@ -32,9 +33,29 @@ export function shuffle<T>(items: readonly T[], rng: Rng = Math.random): T[] {
   return a;
 }
 
-export function pickSpies<T>(participants: readonly T[], rng: Rng = Math.random): T[] {
-  if (participants.length === 0) return [];
-  return shuffle(participants, rng).slice(0, spyCount(participants.length));
+/**
+ * Picks the round's Spies at random, but players who have been a Spy less often
+ * this game are much more likely to be picked (weight 1 / (1 + turns)^3), so
+ * nearly everyone gets a turn. Still random, so it's never a giveaway.
+ */
+export function pickSpies<T>(participants: readonly T[], rng: Rng = Math.random, spyTurns?: ReadonlyMap<T, number>): T[] {
+  const pool = shuffle(participants, rng);
+  const picked: T[] = [];
+  const n = participants.length === 0 ? 0 : spyCount(participants.length);
+  while (picked.length < n && pool.length > 0) {
+    const weights = pool.map((p) => 1 / (1 + (spyTurns?.get(p) ?? 0)) ** 3);
+    let r = rng() * weights.reduce((a, b) => a + b, 0);
+    let i = 0;
+    while (i < pool.length - 1 && r >= weights[i]) r -= weights[i++];
+    picked.push(pool.splice(i, 1)[0]);
+  }
+  return picked;
+}
+
+/** Rounds needed so that (almost) everyone gets a turn as a Spy: one more than players ÷ Spies. */
+export function suggestedRounds(players: number): number {
+  if (players < 1) return ROUNDS_DEFAULT;
+  return Math.min(ROUNDS_MAX, Math.max(ROUNDS_MIN, Math.ceil(players / spyCount(players)) + 1));
 }
 
 /** Lower-case and strip everything that isn't a letter or digit. */
@@ -118,7 +139,7 @@ export function computeHits(counts: ReadonlyMap<string, number>, n: number): str
 }
 
 export type Role = "crew" | "spy";
-export type ScoreReason = "hit_spy" | "survived" | "guessed" | "rule_break" | "no_codeword";
+export type ScoreReason = "hit_spy" | "spy_caught" | "survived" | "guessed" | "rule_break" | "no_codeword";
 export type ScoreEvent = { playerId: string; role: Role; reason: ScoreReason; points: number };
 
 export type RoundOutcomeInput = {
@@ -140,6 +161,13 @@ export function scoreRound(input: RoundOutcomeInput): ScoreEvent[] {
   for (const [voter, target] of input.votes) {
     if (!participants.has(voter) || spies.has(voter)) continue;
     if (spies.has(target)) events.push({ playerId: voter, role: "crew", reason: "hit_spy", points: POINTS.hitSpy });
+  }
+  // Team bonus: every Fort Crew player gains for each Spy splatted, even if their own throw missed.
+  const caught = input.spyIds.filter((id) => hit.has(id)).length;
+  if (caught > 0) {
+    for (const id of input.participantIds) {
+      if (!spies.has(id)) events.push({ playerId: id, role: "crew", reason: "spy_caught", points: POINTS.spyCaught * caught });
+    }
   }
   for (const spy of input.spyIds) {
     if (!hit.has(spy)) events.push({ playerId: spy, role: "spy", reason: "survived", points: POINTS.survived });

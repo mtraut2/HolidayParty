@@ -375,7 +375,7 @@ function LastThrow({ state, me, code, token, refresh }: ViewProps) {
     return (
       <Card>
         <p className="text-6xl">{me.role === "spy" ? "😎" : "🕵️"}</p>
-        <p className="text-2xl font-bold">{me.role === "spy" ? "You slipped away! +300" : "Last Chance!"}</p>
+        <p className="text-2xl font-bold">{me.role === "spy" ? `You slipped away! +${POINTS.survived}` : "Last Chance!"}</p>
         <p className="text-ink/70">The caught Spies get one shot at the Password to win back points.</p>
       </Card>
     );
@@ -412,6 +412,7 @@ function LastThrow({ state, me, code, token, refresh }: ViewProps) {
 
 const REASONS: Record<string, string> = {
   hit_spy: "Hit a Spy",
+  spy_caught: "The Fort splatted a Spy",
   survived: "Slipped away",
   guessed: "Cracked the Password",
   rule_break: "Code Word gave away the Password",

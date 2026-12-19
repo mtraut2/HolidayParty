@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Character, type CharacterMood } from "@/components/Character";
 import { MIN_PLAYERS, POINTS } from "@/lib/game/rules";
 import { PHASE_DURATIONS } from "@/lib/game/types";
@@ -179,17 +180,18 @@ const SLIDES: Slide[] = [
         <div className="snow-card flex flex-col gap-2 p-5">
           <p className="text-2xl font-bold md:text-3xl">🏰 Fort Crew</p>
           <p className="text-lg md:text-2xl"><b className="text-pine">+{POINTS.hitSpy}</b> for throwing your snowball at a Spy</p>
+          <p className="text-lg md:text-2xl"><b className="text-pine">+{POINTS.spyCaught}</b> for every Spy the Fort splats, even if you missed</p>
           <p className="text-lg md:text-2xl"><b className="text-berry">{POINTS.ruleBreak}</b> if your Code Word gives away the Password</p>
         </div>
         <div className="snow-card flex flex-col gap-2 p-5">
           <p className="text-2xl font-bold md:text-3xl">🕵️ Spies</p>
           <p className="text-lg md:text-2xl"><b className="text-pine">+{POINTS.survived}</b> for not getting splatted</p>
-          <p className="text-lg md:text-2xl"><b className="text-pine">+{POINTS.guessed}</b> if caught, but you guess the Password</p>
+          <p className="text-lg md:text-2xl"><b className="text-pine">+{POINTS.guessed}</b> if you get splatted but guess the Password</p>
         </div>
         <p className="snow-card p-3 text-center text-lg font-medium md:col-span-2 md:text-2xl">
           🤐 <b>Everyone:</b> <b className="text-berry">{POINTS.noCodeword}</b> if you don't send a Code Word
         </p>
-        <p className="text-center text-lg font-medium md:col-span-2 md:text-2xl">New roles every round. Highest score at the end wins, plus special awards! 🏆</p>
+        <p className="text-center text-lg font-medium md:col-span-2 md:text-2xl">New roles every round, and everyone gets a fair shot at being a Spy. Highest score wins! 🏆</p>
       </div>
     ),
   },
@@ -228,8 +230,12 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [go, onClose]);
 
+  // Rendered at the top of the page so nothing on the host screen can cover it.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
   const slide = SLIDES[i];
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -276,6 +282,7 @@ export function HowToPlay({ onClose }: { onClose: () => void }) {
           </button>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -2,7 +2,7 @@
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
 import { HowToPlay } from "@/components/HowToPlay";
-import { MIN_PLAYERS, ROUNDS_MAX, ROUNDS_MIN } from "@/lib/game/rules";
+import { MIN_PLAYERS, ROUNDS_MAX, ROUNDS_MIN, suggestedRounds } from "@/lib/game/rules";
 import type { PublicState } from "@/lib/game/types";
 import { storage } from "@/lib/client/storage";
 import { FortScene } from "./FortScene";
@@ -52,6 +52,7 @@ export function Lobby({ state, actions, dev }: { state: PublicState; actions: Ho
           ⚙️ {showSettings ? "Hide settings" : "Game settings"}
         </button>
         {showSettings && <Settings state={state} actions={actions} />}
+        <RoundsTip state={state} actions={actions} />
         {dev && <DevPanel actions={actions} />}
         {pin && (
           <p className="text-center text-sm text-ink/70">
@@ -76,6 +77,24 @@ export function Lobby({ state, actions, dev }: { state: PublicState; actions: Ho
           </div>
         </FortScene>
       </section>
+    </div>
+  );
+}
+
+/** Suggests enough rounds that (almost) everyone gets a turn as a Spy. */
+function RoundsTip({ state, actions }: { state: PublicState; actions: HostActions }) {
+  const n = state.players.length;
+  if (n < MIN_PLAYERS) return null;
+  const best = suggestedRounds(n);
+  if (state.settings.rounds === best) return null;
+  return (
+    <div className="snow-card flex flex-col gap-2 p-4 text-center">
+      <p className="font-semibold">
+        💡 With {n} players, {best} rounds gives nearly everyone a turn as a Spy.
+      </p>
+      <button className="btn btn-secondary py-2" disabled={actions.busy} onClick={() => actions.run("settings", { settings: { rounds: best } })}>
+        Play {best} rounds
+      </button>
     </div>
   );
 }

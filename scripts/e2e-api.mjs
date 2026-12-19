@@ -205,15 +205,15 @@ async function main() {
   assert.equal(s.round.results.password, password);
   assert.equal(s.round.results.guesses[0].correct, true);
   const pts = s.round.results.points;
-  assert.equal(pts[spyId], 200); // caught, but guessed
-  assert.equal(pts[ruleBreaker] ?? 0, 100 - 100); // hit the Spy (+100), rule break (-100)
-  assert.equal(pts[crewIds[1]] ?? 0, 0); // missed
-  assert.equal(pts[crewIds[2]], 100);
-  assert.equal(pts[silent] ?? 0, 100 - 100); // hit the Spy (+100), no Code Word (-100)
+  assert.equal(pts[spyId], 50); // caught, but guessed (Last Chance)
+  assert.equal(pts[ruleBreaker] ?? 0, 100 - 100 + 50); // hit the Spy, rule break, team bonus
+  assert.equal(pts[crewIds[1]] ?? 0, 50); // missed, but the Fort caught the Spy
+  assert.equal(pts[crewIds[2]], 150);
+  assert.equal(pts[silent] ?? 0, 100 - 100 + 50); // hit the Spy, no Code Word, team bonus
   const silentMe = (await req(`${R}/me`, { headers: { "x-player-token": tokenOf(silent) } })).data.me;
   assert.ok(silentMe.roundPoints.some((e) => e.reason === "no_codeword" && e.points === -100));
   assert.ok(!silentMe.roundPoints.some((e) => e.reason === "rule_break"));
-  ok("scores: +100 per Spy hit, +200 Spy guess, −100 rule break, −100 for no Code Word");
+  ok("scores: +100 per Spy hit, +50 team bonus per caught Spy, +50 Last Chance guess, −100 rule break, −100 for no Code Word");
 
   // ---------------------------------------------------------------- late joiner + kick
   const late = await req(`${R}/join`, { method: "POST", body: { name: "Latecomer" } });

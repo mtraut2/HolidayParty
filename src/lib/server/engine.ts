@@ -233,7 +233,12 @@ async function startRound(ctx: Ctx, roundNumber: number) {
   const { pack, word, resetUsed } = chooseWord(packs, ctx.room.settings.packIds, ctx.room.used_words);
   const key = `${pack.id}:${word.word}`;
   const used = resetUsed ? [key] : [...ctx.room.used_words, key];
-  const spies = pickSpies(participants.map((p) => p.id));
+  // Spy turns so far this game, so players who haven't been a Spy are more likely to be next.
+  const past = await ctx.tx<{ spy_ids: string[] }[]>`
+    select spy_ids from snowball.rounds where room_id = ${ctx.room.id} and game_number = ${ctx.room.game_number}`;
+  const spyTurns = new Map<string, number>();
+  for (const r of past) for (const id of r.spy_ids) spyTurns.set(id, (spyTurns.get(id) ?? 0) + 1);
+  const spies = pickSpies(participants.map((p) => p.id), Math.random, spyTurns);
 
   await ctx.tx`
     insert into snowball.rounds (room_id, game_number, round_number, pack_id, category, password, alternates, participant_ids, spy_ids)

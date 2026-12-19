@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NO_CODEWORD, REMOVED_CODEWORD, SPLAT_TIMING, splatDuration, type PublicPlayer, type PublicState } from "@/lib/game/types";
 import { Character } from "@/components/Character";
+import { POINTS } from "@/lib/game/rules";
 import { FortScene, type Slot } from "./FortScene";
 import type { HostActions } from "./HostApp";
 import { play } from "./sound";
@@ -354,10 +355,10 @@ function RoundResults({ state }: Props) {
                   {g.caught ? (
                     <>
                       <p className={`text-2xl font-bold ${g.correct ? "text-pine" : "text-ink/50 line-through"}`}>{g.guess ?? "(no guess)"}</p>
-                      <p className="text-lg">{g.correct ? "✅ Cracked it! +200" : "❌"}</p>
+                      <p className="text-lg">{g.correct ? `✅ Cracked it! +${POINTS.guessed}` : "❌"}</p>
                     </>
                   ) : (
-                    <p className="text-lg font-semibold">😎 Slipped away! +300</p>
+                    <p className="text-lg font-semibold">😎 Slipped away! +{POINTS.survived}</p>
                   )}
                 </div>
               );

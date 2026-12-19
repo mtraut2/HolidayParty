@@ -17,7 +17,9 @@ The team is holed up in a snow fort, but a few **Spies** from the rival fort hav
 | The Last Chance | 20s | Spies who got splatted guess the Password to win back points. Skipped if no Spy was hit. |
 | Round Results | host | The Password, the guesses, points and the leaderboard. Host presses **Next round**. |
 
-**Scoring:** Fort Crew +100 for targeting a Spy · Spies +300 for not getting hit, +200 for guessing the Password after getting hit (Last Chance) · Fort Crew −100 (once per round) if their Code Word gives the Password away · Everyone (Spy or not) −100 for not sending a Code Word. Anyone can type any one-word Code Word: nothing is blocked or hidden, since either would reveal who knows the Password. Rule breakers just lose points at the round results. Profanity is the only thing rejected, with a "naughty list" message.
+**Fair Spy turns:** Spies are random, but players who have been a Spy less often this game are much more likely to be picked, and the lobby suggests a round count (players ÷ Spies per round, +1, up to 8) so nearly everyone gets a turn. Points are balanced so a Spy round is worth about the same as a Fort Crew round.
+
+**Scoring:** Fort Crew +100 for targeting a Spy, plus +50 each for every Spy splatted (team bonus, even if your throw missed) · Spies +100 for not getting hit, +50 for guessing the Password after getting hit (Last Chance) · Fort Crew −100 (once per round) if their Code Word gives the Password away · Everyone (Spy or not) −100 for not sending a Code Word. Anyone can type any one-word Code Word: nothing is blocked or hidden, since either would reveal who knows the Password. Rule breakers just lose points at the round results. Profanity is the only thing rejected, with a "naughty list" message.
 
 There is one Spy per 5 players (minimum 1), and a new Password and new Spies every round. Players who join mid-game sit out until the next round.
 

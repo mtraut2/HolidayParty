@@ -7,6 +7,7 @@ import {
   guessMatches,
   normalize,
   pickSpies,
+  suggestedRounds,
   revealsPassword,
   scoreRound,
   spyCount,
@@ -181,10 +182,11 @@ describe("scoring", () => {
       ruleBreakers: ["c", "s2"], // Spies are never penalized
     });
     const total = (id: string) => events.filter((e) => e.playerId === id).reduce((s, e) => s + e.points, 0);
-    expect(total("a")).toBe(POINTS.hitSpy);
-    expect(total("b")).toBe(POINTS.hitSpy);
-    expect(total("d")).toBe(POINTS.hitSpy);
-    expect(total("c")).toBe(POINTS.ruleBreak);
+    // One Spy splatted: every Fort Crew player also gets the team bonus.
+    expect(total("a")).toBe(POINTS.hitSpy + POINTS.spyCaught);
+    expect(total("b")).toBe(POINTS.hitSpy + POINTS.spyCaught);
+    expect(total("d")).toBe(POINTS.hitSpy + POINTS.spyCaught);
+    expect(total("c")).toBe(POINTS.ruleBreak + POINTS.spyCaught); // missed, but the Fort caught a Spy
     expect(total("s1")).toBe(POINTS.guessed); // caught, but cracked it
     expect(total("s2")).toBe(POINTS.survived); // slipped away: no Last Chance, so the guess doesn't count
     expect(events.find((e) => e.playerId === "s2" && e.reason === "rule_break")).toBeUndefined();
@@ -230,7 +232,60 @@ describe("scoring", () => {
       correctGuessers: [],
       ruleBreakers: [],
     });
-    expect(teamTotals(events)).toEqual({ crew: 100, spy: 300 });
+    expect(teamTotals(events)).toEqual({ crew: 100, spy: 100 });
+  });
+});
+
+describe("fairness", () => {
+  it("gives every Fort Crew player the team bonus for each Spy caught", () => {
+    const events = scoreRound({
+      participantIds: ["s1", "s2", "s3", "a", "b"],
+      spyIds: ["s1", "s2", "s3"],
+      votes: new Map(),
+      hitIds: ["s1", "s3", "b"],
+      correctGuessers: [],
+      ruleBreakers: [],
+    });
+    const bonus = events.filter((e) => e.reason === "spy_caught");
+    expect(bonus.map((e) => [e.playerId, e.points])).toEqual([
+      ["a", 2 * POINTS.spyCaught],
+      ["b", 2 * POINTS.spyCaught], // splatted by mistake, still on the team
+    ]);
+    expect(bonus.every((e) => e.role === "crew")).toBe(true);
+  });
+
+  it("slipping away is worth more than a Last Chance guess", () => {
+    expect(POINTS.survived).toBeGreaterThan(POINTS.guessed);
+  });
+
+  it("spreads Spy turns: in a 15-player, 6-round game almost everyone is a Spy", () => {
+    const ids = Array.from({ length: 15 }, (_, i) => `p${i}`);
+    let never = 0;
+    const games = 400;
+    for (let g = 0; g < games; g++) {
+      const turns = new Map<string, number>();
+      for (let r = 0; r < 6; r++) for (const id of pickSpies(ids, Math.random, turns)) turns.set(id, (turns.get(id) ?? 0) + 1);
+      never += ids.filter((id) => !turns.get(id)).length;
+    }
+    // Fully random picks leave ~26% of players without a Spy turn; weighted picks ~4%.
+    expect(never / (games * 15)).toBeLessThan(0.08);
+  });
+
+  it("still picks the right number of distinct Spies", () => {
+    const ids = Array.from({ length: 12 }, (_, i) => `p${i}`);
+    const turns = new Map(ids.map((id, i) => [id, i % 3]));
+    const spies = pickSpies(ids, Math.random, turns);
+    expect(spies).toHaveLength(2);
+    expect(new Set(spies).size).toBe(2);
+  });
+
+  it("suggests enough rounds for everyone to get a Spy turn", () => {
+    expect(suggestedRounds(15)).toBe(6); // 3 Spies a round
+    expect(suggestedRounds(14)).toBe(8); // 2 Spies a round
+    expect(suggestedRounds(20)).toBe(6); // 4 Spies a round
+    expect(suggestedRounds(4)).toBe(5);
+    expect(suggestedRounds(40)).toBe(6);
+    expect(suggestedRounds(9)).toBe(8); // capped at the 8-round maximum
   });
 });
 
