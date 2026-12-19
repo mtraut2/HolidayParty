@@ -4,6 +4,7 @@ import type { PublicState } from "@/lib/game/types";
 import type { HostActions } from "./HostApp";
 import { toggleMusic, useMusicOn } from "./music";
 import { PlayersDrawer } from "./PlayersDrawer";
+import { toggleGrouping, useGroupingOn } from "./seating";
 
 const NEXT_LABEL: Partial<Record<PublicState["phase"], string>> = {
   reveal: "Start discussion ▶",
@@ -15,6 +16,7 @@ export function Toolbar({ state, actions, canStart }: { state: PublicState; acti
   const { run, busy } = actions;
   const [showPlayers, setShowPlayers] = useState(false);
   const musicOn = useMusicOn();
+  const groupOn = useGroupingOn();
   const timed = state.phaseEndsAt != null || state.pausedRemainingMs != null;
   const paused = state.pausedRemainingMs != null;
   const lastRound = state.roundNumber >= state.settings.rounds;
@@ -80,6 +82,14 @@ export function Toolbar({ state, actions, canStart }: { state: PublicState; acti
         title={musicOn ? "Music on" : "Music off"}
       >
         🎵
+      </button>
+      <button
+        className={`btn btn-secondary px-4 py-2 ${groupOn ? "" : "opacity-50"}`}
+        onClick={toggleGrouping}
+        aria-label={groupOn ? "Stop moving players next to their targets" : "Move players next to their targets"}
+        title={groupOn ? "Players move next to their targets" : "Players stay in place"}
+      >
+        🔀
       </button>
     </nav>
   );

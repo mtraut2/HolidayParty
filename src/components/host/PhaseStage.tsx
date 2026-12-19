@@ -4,6 +4,7 @@ import { NO_CODEWORD, REMOVED_CODEWORD, SPLAT_TIMING, splatDuration, type Public
 import { Character } from "@/components/Character";
 import { POINTS } from "@/lib/game/rules";
 import { FortScene, type Slot } from "./FortScene";
+import { useGroupingOn } from "./seating";
 import type { HostActions } from "./HostApp";
 import { play } from "./sound";
 
@@ -114,6 +115,9 @@ function RoundScene({ state, actions, offset }: Props) {
   const sitting = state.players.filter((p) => p.sittingOut);
   const now = useNow();
   const n = round.participantIds.length;
+  // From targeting on, players stand next to whoever they aim at (and stay there through the splat).
+  const grouping = useGroupingOn();
+  const seating = grouping && (state.phase === "targeting" || state.phase === "splat" || state.phase === "last_throw") ? (round.aims ?? null) : null;
 
   let banner: { title: string; sub?: string } = { title: "" };
   let slot: (p: PublicPlayer) => Slot = () => ({});
@@ -191,7 +195,7 @@ function RoundScene({ state, actions, offset }: Props) {
   }
 
   return (
-    <FortScene players={players} slot={slot} aims={aims}>
+    <FortScene players={players} slot={slot} aims={aims} seating={seating}>
       <Banner title={banner.title} sub={banner.sub} />
       {extra}
       {sitting.length > 0 && (
