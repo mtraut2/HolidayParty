@@ -1,88 +1,91 @@
 /**
- * Seating for the targeting phase: players stand next to whoever they aim at,
- * so throws become short, easy-to-follow arcs instead of a tangle across the screen.
+ * Seating for the targeting phase, so throws are easy to follow.
  *
- * aims: thrower id -> target id (each player aims at most once).
- * Returns every id of `ids` exactly once.
+ * Each player who draws two or more snowballs (a "suspect") stands in the front row
+ * with the players aiming at them crowded around and behind them, so every arc is a
+ * short hop. The biggest crowd stands in the middle. Everyone else fills the gaps,
+ * as close as possible to whoever they aim at.
+ *
+ * aims: thrower id -> target id. Returns rows from back to front; null is an empty spot.
  */
-export function clusterOrder(ids: string[], aims: Record<string, string>): string[] {
+export function seatGrid(ids: string[], aims: Record<string, string>, perRow: number): (string | null)[][] {
+  const cols = Math.max(1, perRow);
+  const rows = Math.max(1, Math.ceil(ids.length / cols));
+  const front = rows - 1;
   const index = new Map(ids.map((id, i) => [id, i]));
   const aim = new Map<string, string>();
   for (const [from, to] of Object.entries(aims)) if (index.has(from) && index.has(to) && from !== to) aim.set(from, to);
 
-  // Who throws at whom, in join order.
   const throwers = new Map<string, string[]>();
   for (const id of ids) {
     const to = aim.get(id);
     if (to) throwers.set(to, [...(throwers.get(to) ?? []), id]);
   }
+  const suspects = ids
+    .filter((id) => (throwers.get(id)?.length ?? 0) >= 2)
+    .sort((a, b) => throwers.get(b)!.length - throwers.get(a)!.length || index.get(a)! - index.get(b)!);
+  const isSuspect = new Set(suspects);
 
-  // Connected groups (ignoring direction).
-  const parent = new Map(ids.map((id) => [id, id]));
-  const find = (x: string): string => {
-    while (parent.get(x) !== x) {
-      parent.set(x, parent.get(parent.get(x)!)!);
-      x = parent.get(x)!;
-    }
-    return x;
-  };
-  for (const [from, to] of aim) parent.set(find(from), find(to));
-  const groups = new Map<string, string[]>();
-  for (const id of ids) groups.set(find(id), [...(groups.get(find(id)) ?? []), id]);
+  // Each suspect's crowd: the suspect plus the throwers who aren't suspects themselves.
+  const crowds = suspects.map((s) => [s, ...throwers.get(s)!.filter((t) => !isSuspect.has(t))]);
+  // Give the biggest crowds a block of columns, as long as they fit side by side.
+  const blocks: { members: string[]; width: number }[] = [];
+  let used = 0;
+  for (const members of crowds) {
+    const width = Math.ceil(members.length / rows);
+    if (used + width > cols) continue;
+    blocks.push({ members, width });
+    used += width;
+  }
+  // Biggest in the middle, then alternating right and left.
+  const arranged: typeof blocks = [];
+  blocks.forEach((b, i) => (i % 2 === 1 ? arranged.push(b) : arranged.unshift(b)));
+  if (arranged.length % 2 === 0) arranged.reverse();
 
-  // How many players stand behind each one (themselves included), so small groups sit closest.
-  const sizeOf = new Map<string, number>();
-  const size = (id: string, seen = new Set<string>()): number => {
-    if (sizeOf.has(id)) return sizeOf.get(id)!;
-    seen.add(id);
-    const n = 1 + (throwers.get(id) ?? []).filter((k) => !seen.has(k)).reduce((t, k) => t + size(k, seen), 0);
-    sizeOf.set(id, n);
-    return n;
+  const grid: (string | null)[][] = Array.from({ length: rows }, () => Array<string | null>(cols).fill(null));
+  const where = new Map<string, { r: number; c: number }>();
+  const put = (id: string, r: number, c: number) => {
+    grid[r][c] = id;
+    where.set(id, { r, c });
   };
+  const free = () => grid.flatMap((row, r) => row.flatMap((v, c) => (v === null ? [{ r, c }] : [])));
+  const near = (cells: { r: number; c: number }[], at: { r: number; c: number }) =>
+    cells.sort((a, b) => Math.abs(a.c - at.c) + Math.abs(a.r - at.r) * 0.9 - (Math.abs(b.c - at.c) + Math.abs(b.r - at.r) * 0.9) || b.r - a.r)[0];
 
-  const placed = new Set<string>();
-  // The players aiming at `id`, smallest groups closest, each standing right beside it
-  // with their own throwers fanning further out.
-  const kidsOf = (id: string) =>
-    (throwers.get(id) ?? []).filter((k) => !placed.has(k)).sort((a, b) => size(a) - size(b) || index.get(a)! - index.get(b)!);
-  const outward = (id: string, side: "left" | "right"): string[] => {
-    placed.add(id);
-    const groups = kidsOf(id).flatMap((k) => (placed.has(k) ? [] : [outward(k, side)]));
-    return side === "left" ? [...groups.reverse().flat(), id] : [id, ...groups.flat()];
-  };
-  // A target in the middle, its throwers alternating left and right.
-  const seat = (id: string): string[] => {
-    placed.add(id);
-    const left: string[][] = [];
-    const right: string[][] = [];
-    kidsOf(id).forEach((k, i) => {
-      if (placed.has(k)) return;
-      (i % 2 === 0 ? right : left).push(outward(k, i % 2 === 0 ? "right" : "left"));
-    });
-    return [...left.reverse().flat(), id, ...right.flat()];
-  };
-
-  const ordered = [...groups.values()].map((members) => {
-    // Follow the aims until they loop or stop: everyone in the group leads there.
-    let root = members.reduce((best, m) => ((throwers.get(m)?.length ?? 0) > (throwers.get(best)?.length ?? 0) ? m : best));
-    const seen = new Set<string>();
-    while (aim.has(root) && !seen.has(root)) {
-      seen.add(root);
-      root = aim.get(root)!;
-    }
-    const seq = seat(root);
-    for (const m of members) if (!seq.includes(m)) seq.push(m); // safety net
-    return seq;
+  // Where each block goes, left to right; then fill them biggest first.
+  let start = Math.floor((cols - used) / 2);
+  const placedBlocks = arranged.map((b) => {
+    const at = { ...b, start };
+    start += b.width;
+    return at;
   });
+  placedBlocks.sort((a, b) => b.members.length - a.members.length);
+  for (const { members, width, start: from } of placedBlocks) {
+    const [suspect, ...crowd] = members;
+    // Stand on the side of the block facing whoever this suspect aims at.
+    const target = where.get(aim.get(suspect) ?? "");
+    const middle = from + Math.floor((width - 1) / 2);
+    const c = target ? Math.min(from + width - 1, Math.max(from, target.c)) : middle;
+    const home = { r: front, c };
+    put(suspect, home.r, home.c);
+    const cells: { r: number; c: number }[] = [];
+    for (let r = 0; r < rows; r++) for (let c = from; c < from + width; c++) if (grid[r][c] === null) cells.push({ r, c });
+    for (const id of crowd) {
+      const cell = near(cells, home);
+      cells.splice(cells.indexOf(cell), 1);
+      put(id, cell.r, cell.c);
+    }
+  }
 
-  // Biggest groups first; ties keep join order. Players with no aims go last.
-  ordered.sort((a, b) => b.length - a.length || index.get(a[0])! - index.get(b[0])!);
-  return ordered.flat();
-}
-
-/** Split into rows, reversing every other row so neighbours at a row's end stay close. */
-export function snakeRows<T>(items: T[], perRow: number): T[][] {
-  const rows: T[][] = [];
-  for (let i = 0; i < items.length; i += perRow) rows.push(items.slice(i, i + perRow));
-  return rows.map((r, i) => (i % 2 === 1 ? [...r].reverse() : r));
+  // Everyone else: next to whoever they aim at (or whoever aims at them), else toward the middle.
+  let rest = ids.filter((id) => !where.has(id));
+  while (rest.length) {
+    const linked = rest.find((id) => where.has(aim.get(id) ?? "") || (throwers.get(id) ?? []).some((t) => where.has(t)));
+    const id = linked ?? rest[0];
+    const anchor = where.get(aim.get(id) ?? "") ?? where.get((throwers.get(id) ?? []).find((t) => where.has(t)) ?? "");
+    const cell = near(free(), anchor ?? { r: front, c: Math.floor((cols - 1) / 2) });
+    put(id, cell.r, cell.c);
+    rest = rest.filter((x) => x !== id);
+  }
+  return grid;
 }

@@ -1,52 +1,48 @@
 import { describe, expect, it } from "vitest";
-import { clusterOrder, snakeRows } from "./arrange";
+import { seatGrid } from "./arrange";
 
-const ids = "abcdefghij".split("");
+const ids = Array.from({ length: 15 }, (_, i) => `p${i}`);
+const find = (g: (string | null)[][], id: string) => {
+  for (let r = 0; r < g.length; r++) {
+    const c = g[r].indexOf(id);
+    if (c >= 0) return { r, c };
+  }
+  throw new Error(`${id} not seated`);
+};
+const dist = (g: (string | null)[][], a: string, b: string) => {
+  const x = find(g, a);
+  const y = find(g, b);
+  return Math.max(Math.abs(x.c - y.c), Math.abs(x.r - y.r));
+};
 
-describe("clusterOrder", () => {
-  it("keeps everyone exactly once", () => {
-    const aims = { a: "e", b: "e", c: "a", d: "j", f: "g", g: "f", h: "e", i: "i" };
-    const out = clusterOrder(ids, aims);
-    expect([...out].sort()).toEqual(ids);
+describe("seatGrid", () => {
+  it("seats everyone exactly once, in rows of the given width", () => {
+    const g = seatGrid(ids, { p0: "p5", p1: "p5", p2: "p9", p3: "p9", p4: "p5", p9: "p5" }, 9);
+    expect(g).toHaveLength(2);
+    expect(g.every((row) => row.length === 9)).toBe(true);
+    expect(g.flat().filter(Boolean).sort()).toEqual([...ids].sort());
   });
 
-  it("seats throwers right beside their target", () => {
-    const out = clusterOrder(ids, { a: "e", b: "e" });
-    const e = out.indexOf("e");
-    expect(new Set([out[e - 1], out[e + 1]])).toEqual(new Set(["a", "b"]));
+  it("two suspects: each stands in the front row with their throwers right around them", () => {
+    const aims: Record<string, string> = {};
+    ids.slice(2, 9).forEach((id) => (aims[id] = "p0"));
+    ids.slice(9, 14).forEach((id) => (aims[id] = "p1"));
+    aims.p1 = "p0";
+    aims.p0 = "p14";
+    const g = seatGrid(ids, aims, 9);
+    expect(find(g, "p0").r).toBe(1);
+    expect(find(g, "p1").r).toBe(1);
+    for (const [from, to] of Object.entries(aims)) if (from !== "p0") expect(dist(g, from, to)).toBeLessThanOrEqual(2);
   });
 
-  it("puts the biggest group first and untouched players last, in join order", () => {
-    const out = clusterOrder(ids, { j: "i", a: "i", b: "c" });
-    expect(out.slice(0, 3).sort()).toEqual(["a", "i", "j"]);
-    expect(out.slice(3, 5).sort()).toEqual(["b", "c"]);
-    expect(out.slice(5)).toEqual(["d", "e", "f", "g", "h"]);
+  it("with no aims, everyone still gets a spot", () => {
+    const g = seatGrid(ids, {}, 6);
+    expect(g.flat().filter(Boolean)).toHaveLength(15);
   });
 
-  it("handles chains and loops", () => {
-    const out = clusterOrder(ids, { a: "b", b: "c", c: "a", d: "a", e: "d" });
-    expect(out.slice(0, 5).sort()).toEqual(["a", "b", "c", "d", "e"]);
-    const at = (x: string) => out.indexOf(x);
-    expect(Math.abs(at("e") - at("d"))).toBe(1);
-  });
-
-  it("is stable with no aims", () => {
-    expect(clusterOrder(ids, {})).toEqual(ids);
-  });
-});
-
-describe("snakeRows", () => {
-  it("reverses every other row", () => {
-    expect(snakeRows([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([[1, 2, 3], [6, 5, 4], [7]]);
-  });
-});
-
-describe("clusterOrder with groups of groups", () => {
-  it("keeps every thrower within reach of a busy target", () => {
-    // e is the big target; b and c each have throwers of their own.
-    const aims = { a: "e", b: "e", c: "e", d: "e", f: "b", g: "b", h: "c", i: "c" };
-    const out = clusterOrder(ids, aims);
-    const at = (x: string) => out.indexOf(x);
-    for (const [from, to] of Object.entries(aims)) expect(Math.abs(at(from) - at(to))).toBeLessThanOrEqual(3);
+  it("copes with more suspects than fit side by side", () => {
+    const aims = { p0: "p1", p2: "p1", p3: "p4", p5: "p4", p6: "p7", p8: "p7", p9: "p10", p11: "p10", p12: "p13", p14: "p13" };
+    const g = seatGrid(ids, aims, 4);
+    expect(g.flat().filter(Boolean).sort()).toEqual([...ids].sort());
   });
 });

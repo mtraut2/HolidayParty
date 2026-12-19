@@ -8,7 +8,7 @@ import {
 } from "react";
 import type { PublicPlayer } from "@/lib/game/types";
 import { Character, type CharacterMood } from "@/components/Character";
-import { clusterOrder, snakeRows } from "./arrange";
+import { seatGrid } from "./arrange";
 
 export type Slot = {
   mood?: CharacterMood;
@@ -110,14 +110,12 @@ export function FortScene({
   );
 
   const ids = players.map((p) => p.id);
-  const order = seatAims ? clusterOrder(ids, seatAims) : ids;
   const byId = new Map(players.map((p) => [p.id, p]));
   const perRow = perRowFor(size, dims.w);
-  // Every other row runs backwards, so a group that wraps onto the next row stays close.
-  const seats = seatAims ? snakeRows(order, perRow).flat() : order;
-  const orderKey = seats.join(",");
-  const rowWidth =
-    Math.min(players.length, perRow) * (size * 1.15 + GAP_X) - GAP_X + 1;
+  // Suspects in the front row with their throwers crowded around them; null keeps a spot empty.
+  const seats: (string | null)[] = seatAims && dims.w > 0 ? seatGrid(ids, seatAims, perRow).flat() : ids;
+  const orderKey = seats.map((id) => id ?? "_").join(",");
+  const rowWidth = (seatAims ? perRow : Math.min(players.length, perRow)) * (size * 1.15 + GAP_X) - GAP_X + 1;
 
   // Glide from the old spots to the new ones.
   const lastKey = useRef(orderKey);
@@ -151,7 +149,8 @@ export function FortScene({
           className="absolute bottom-[6.5vh] left-1/2 flex max-w-[calc(100%-2.5rem)] -translate-x-1/2 flex-wrap content-end items-end justify-center"
           style={{ columnGap: GAP_X, rowGap: ROW_GAP, width: rowWidth }}
         >
-          {seats.map((id) => {
+          {seats.map((id, n) => {
+            if (id === null) return <div key={`gap-${n}`} aria-hidden style={{ width: size * 1.15, height: slotHeight(size) }} />;
             const p = byId.get(id)!;
             const i = ids.indexOf(id);
             const s = slot?.(p) ?? {};
@@ -281,8 +280,14 @@ function AimArcs({
         const x2 = b.x;
         const y2 = b.top + b.h * 0.12;
         const lift = Math.min(220, Math.hypot(x2 - x1, y2 - y1) * 0.35 + 40);
-        const cx = (x1 + x2) / 2;
-        const cy = Math.min(y1, y2) - lift;
+        let cx = (x1 + x2) / 2;
+        let cy = Math.min(y1, y2) - lift;
+        // A throw from the row behind would drop straight through faces: swing it out to the side.
+        if (Math.abs(x2 - x1) < Math.abs(y2 - y1) * 0.8) {
+          const side = x1 !== x2 ? Math.sign(x1 - x2) : from.charCodeAt(0) % 2 ? 1 : -1;
+          cx = (x1 + x2) / 2 + side * size * 0.85;
+          cy = Math.min(y1, y2) - 30;
+        }
         next.push({
           id: from,
           d: `M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}`,
